@@ -5,7 +5,15 @@ description = "An agentic RAG assistant for on-call engineers. An LLM agent sear
 readme = "README.md"
 authors = [{ name = "Ismet Koralay", email = "ismetkoralay@gmail.com" }]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "langchain-core>=1.9.5",
+    "langchain-openai>=1.8.11",
+    "langchain-qdrant>=1.2.0",
+    "langchain-text-splitters>=1.2.0",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+    "pyyaml>=6.0.5",
+]
 
 [project.scripts]
 sre-assistant = "sre_assistant:main"
