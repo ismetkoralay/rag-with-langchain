@@ -1,0 +1,8 @@
+{"query": "PaymentsAuthFailureRateHigh is firing", "expected_doc_id": "RB-04"}
+{"query": "payment provider returning PN-503 and PN-504 errors", "expected_doc_id": "RB-04"}
+{"query": "OpenSearch cluster is red with unassigned shards", "expected_doc_id": "RB-12"}
+{"query": "index stuck read-only after a data node hit the flood stage watermark", "expected_doc_id": "RB-12"}
+{"query": "wildcard TLS certificate expires in a few days and cert-manager is not renewing it", "expected_doc_id": "RB-17"}
+{"query": "session-cache Redis is near maxmemory and evicting keys", "expected_doc_id": "RB-21"}
+{"query": "JWT signing key bc-2026-11 was activated before edge-gateway refreshed the JWKS", "expected_doc_id": "PM-14"}
+{"query": "customers logged out because edge-gateway rejected new tokens with 401", "expected_doc_id": "PM-14"}

@@ -1,0 +1,137 @@
+# Runbook Copilot: Project 1 plan (agentic RAG)
+
+An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
+The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
+
+**Status:** Lab 1 (dense retrieval baseline) done. Next: Lab 2 (hybrid retrieval). See README for results.
+
+## Working agreement
+- **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
+- **Keep it simple.** This is a portfolio project: the aim is to show the method. Every addition must be explainable in an interview.
+- **Ask before deciding** anything that changes the design, the stack or the evaluation. Record decisions in the table below and in the README's "Design decisions".
+- **Experiments live in `labs/`** (one notebook per experiment, one change each). Code moves to `src/sre_assistant/` once it's settled.
+
+## Decisions
+| Area | Choice |
+|---|---|
+| Agent pattern | **Tool-calling agent:** `create_agent(model, tools=[search_runbooks], response_format=RunbookAnswer, middleware=[ToolCallLimitMiddleware(tool_name="search_runbooks", run_limit=3)])` |
+| Generator LLM | Ollama locally (a model with reliable tool calling, e.g. `gpt-oss:20b`); free-tier cloud as fallback (Groq) |
+| Judge LLM | Different model family from the generator (Gemini free tier or a local Gemma) |
+| Embeddings | `nomic-embed-text:v1.5` via Ollama (native Ollama, not in Docker) |
+| Vector store | Qdrant in Docker. Server pinned to match the `qdrant-client` that `langchain-qdrant` requires |
+| Knowledge base | 45 **synthetic** Markdown docs in `knowledge_base/` |
+| Chunking | Baseline: Markdown-header + recursive (800/100), title and section path prepended. **Experiment:** embedding-based `SemanticChunker` (not LLM-based) |
+| Retrieval | Dense baseline; hybrid (dense + BM25) as an experiment. `TOP_K = 5` everywhere |
+| Observability | **Langfuse Cloud** (Hobby) **and Arize Phoenix** (local Docker), switched with `TRACING=langfuse\|phoenix\|both` |
+| API | FastAPI: `POST /ask`, `POST /ask/stream` (SSE), `GET /healthz` |
+| Evals | Plain Python metrics + own judge prompts; results saved to `evals/reports/` and pushed to Langfuse |
+| Infra | Docker Compose; GitHub Actions; pytest markers `unit` / `integration` / `eval` |
+
+## Architecture
+```mermaid
+flowchart LR
+  Q[question] --> M[LLM agent]
+  M -- "search_runbooks(query)" --> T[(Qdrant top-5)]
+  T -- chunks + doc_ids --> M
+  M -- results good enough --> A[answer + citations]
+  M -- nothing relevant after max searches --> X[refuse]
+```
+
+**Ingest (offline):**
+1. Load Markdown; YAML front matter becomes metadata.
+2. Chunk: header split, then recursive split; prepend the title and section path; copy the doc metadata onto every chunk.
+3. Embed and upsert with deterministic ids `uuid5(NAMESPACE_URL, f"{doc_id}:{chunk_index}")`.
+4. **One collection per chunker** (`kb_header_recursive`, `kb_semantic`), with `force_recreate=True` when its chunking changes.
+
+**Tool `search_runbooks(query: str)`:** `similarity_search_with_score(query, k=TOP_K)`. It returns, for each chunk, the `doc_id`, title, section, score and text. The docstring tells the model what the knowledge base contains, because the model reads it to decide when to search.
+
+**Structured output `RunbookAnswer`:**
+| Field | Type | Notes |
+|---|---|---|
+| `decision` | `"answered" \| "refused"` | Drives the refusal metrics |
+| `answer` | `str` | Empty or a short reason when refused |
+| `citations` | `list[str]` | `doc_id`s actually used; empty when refused |
+
+**Keep the core as a pure function** `answer_question(q) -> AskResponse`, with FastAPI as a thin layer on top. The later MCP project then wraps the same function.
+
+## API
+- `POST /ask` returns `{decision, answer, citations, searches: [queries], trace_id, latency_ms}`.
+- `POST /ask/stream` sends SSE events:
+  - `search`: the query the agent wrote
+  - `results`: the `doc_id`s that came back
+  - `final`: same JSON as `/ask`
+  - `error`
+
+  Build it on the agent's `astream(..., stream_mode=["updates", "messages"])`. Check the current LangGraph streaming docs first, because `astream_events` is deprecated. Token-by-token streaming of the answer is optional: with structured output, the answer arrives as JSON.
+
+## Evals
+Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite, 10 out-of-scope). Judge rubrics: `evals/judge_rubrics.md`.
+
+| Group | Metrics | Scope |
+|---|---|---|
+| Retrieval (labs) | hit@5, recall@5, precision@5, MRR on deduplicated `doc_id`s | 40 answerable items; the user's question sent straight to the tool |
+| Agent retrieval | the same metrics on the **union of all tool results** | Shows what the agent's own queries added |
+| Citations | citation precision / recall vs `expected_doc_ids` | Answered items |
+| Agent behaviour | refuse precision / recall / F1 (positive = refuse), decision accuracy | All 50 items |
+| Search behaviour | searches per question (mean, and per slice); did the last search find the right doc | Especially the `rewrite` slice |
+| Answer (LLM-as-a-judge) | faithfulness (0/1), correctness (1-5), relevance (1-5) | Answered items only |
+| Ops | latency p50/p95, tokens, tool calls per question | All |
+
+**Conventions:**
+- Labels are per document, so chunking changes never invalidate them.
+- Out-of-scope items are excluded from retrieval metrics.
+- Precision divides by the number of docs returned.
+- A refusal with citations counts as a bug.
+
+**Experiment plan (`labs/`):**
+| Lab | Change | Status |
+|---|---|---|
+| 1 | Dense + header/recursive | Done: hit@5 0.925, recall@5 0.875, MRR 0.842 |
+| 2 | Hybrid retrieval | Next |
+| 3 | Semantic chunking (dense) | |
+| 4 | Semantic chunking (hybrid) | |
+| 5 | Agent: `run_limit` 1 vs 3 | Shows what the retry loop is worth |
+
+**Known findings to test against:**
+- Process docs (RB-26) lose to topic docs.
+- Vocabulary mismatch (q008, "backup payment provider" vs "PSP failover").
+- Multi-doc recall is 0.70.
+- Out-of-scope top scores almost separate from answerable ones.
+
+## Tests
+- **unit** (no network):
+  - loader and front-matter parsing, chunker, chunk ids, metric functions (on hand-computed toy data), schemas, SSE formatter
+  - the agent with a fake model that emits tool calls. `GenericFakeChatModel` has no `bind_tools`, so subclass it with `def bind_tools(self, tools, **kw): return self`
+- **integration:** real Qdrant + embeddings on `tests/fixtures/kb/` (5 docs) in a separate collection; `tests/fixtures/retrieval_cases.jsonl` must hit the top 3. API tests use `httpx.ASGITransport` and a fake model.
+- **eval:** `pytest -m eval` runs the 10 `smoke: true` golden items against a real model, with thresholds.
+- **CI:** lint + unit on every push; integration with a Qdrant service container; eval-smoke on manual dispatch or nightly only (free-tier quotas).
+
+## Milestones
+- [x] Synthetic knowledge base, golden set, fixtures
+- [x] Lab 1: dense retrieval baseline
+- [ ] Labs 2-4: hybrid retrieval and semantic chunking
+- [ ] Move ingest + search tool into `src/`; integration tests
+- [ ] Agent (`create_agent` + tool + `RunbookAnswer` + limit) and its unit tests
+- [ ] Agent eval runner (citations, refusals, searches, judge); Lab 5
+- [ ] FastAPI `/ask` and `/ask/stream`; tests
+- [ ] Langfuse + Phoenix tracing; per-request JSON logs
+- [ ] Compose (API, Qdrant, Phoenix); GitHub Actions CI
+- [ ] README final: results tables, trace screenshots, limitations
+
+## Repo layout
+```
+knowledge_base/                  # 45 synthetic docs: the only thing ingested
+labs/                            # experiment notebooks
+src/sre_assistant/               # application code
+runbook-copilot/
+  PLAN.md                        # this file
+  data/README.md                 # data card
+  data/world_bible.md            # canonical facts the docs were written from (never ingest)
+  evals/golden_set.jsonl, judge_rubrics.md
+  tests/fixtures/                # 5-doc corpus + retrieval cases
+compose.yml, pyproject.toml, README.md
+```
+
+## Out of scope (README "future work")
+Frontend, reranker, LLM-based chunking, Notion source, self-hosted Langfuse, RAGAS/DeepEval, cloud deploy, guardrails.
+**Later projects:** P2 LLM classifier (decide after P1); P3 tool/multi-agent flow (LangGraph + MCP server wrapping P1 + human-in-the-loop).
