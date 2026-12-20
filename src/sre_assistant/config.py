@@ -1,7 +1,11 @@
 """Settings read from the environment and `.env`, so no other module has to."""
 
+from pathlib import Path
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
@@ -21,3 +25,8 @@ class Settings(BaseSettings):
 
     chunk_size: int = 800
     overlap_chunk_size: int = 100
+
+    knowledge_base_dir: Path = REPO_ROOT / "knowledge_base"
+
+
+settings = Settings()
