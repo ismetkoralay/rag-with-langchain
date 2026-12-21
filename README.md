@@ -67,7 +67,7 @@ flowchart LR
 | Vector store | Qdrant (Docker) | One container; dense and hybrid search |
 | Embeddings | `nomic-embed-text:v1.5` via Ollama | Local, free |
 | Generator LLM | Ollama locally, free-tier cloud as fallback | No credit card needed |
-| Evaluation | Plain Python metrics + LLM-as-a-judge | Every number comes from code |
+| Evaluation | Plain Python metrics + LLM-as-a-judge | Every number comes from code I can explain |
 | Observability | Langfuse + Arize Phoenix *(planned)* | Compare two tracing tools on the same app |
 | Tooling | uv, pytest, Docker Compose, GitHub Actions | |
 
@@ -203,7 +203,7 @@ Lab 1 measures the tool on the user's original wording, which is effectively the
 | Structured final output (`response_format`) | Free-text answer | `decision` and `citations` are fields, so refusal and citation metrics need no text parsing |
 | Doc-level labels | Chunk-level labels | Chunking experiments don't invalidate the golden set |
 | Deterministic chunk ids (`uuid5(doc_id:chunk_index)`) | Random ids | Re-ingesting doesn't create duplicates |
-| One collection per chunker | One shared collection | Experiments can't mix chunks from different strategies |
+| One collection per chunker and retrieval mode | One shared collection | Experiments can't mix chunks from different strategies; hybrid needs sparse vectors stored at ingest time |
 | Embedding-based semantic chunking | LLM-based chunking | One forward pass per sentence instead of token generation: cheaper, faster, deterministic |
 | Metrics in plain Python | ranx, pytrec_eval | Small, explainable, unit-tested with hand-computed values |
 | Synthetic knowledge base | Real public runbooks | Facts can't be known from pre-training, and no licensing issues |
@@ -236,13 +236,16 @@ Lab 1 measures the tool on the user's original wording, which is effectively the
 
 - [x] Synthetic knowledge base and golden set
 - [x] Lab 1: dense retrieval baseline
+- [ ] Ingest and retrieval eval moved from notebooks into `src/`, with unit tests
 - [ ] Lab 2: hybrid retrieval
 - [ ] Labs 3-4: semantic chunking
+- [ ] Search tool + integration tests
 - [ ] Tool-calling agent: `search_runbooks` tool, bounded search loop, structured answer/refuse
-- [ ] FastAPI: `/ask` and `/ask/stream` (SSE)
-- [ ] LLM-as-a-judge and agent-behaviour metrics
 - [ ] Tracing with Langfuse and Arize Phoenix
-- [ ] Unit and integration tests; GitHub Actions CI with a smoke eval
+- [ ] Agent unit tests and agent-behaviour metrics
+- [ ] LLM-as-a-judge
+- [ ] FastAPI: `/ask` and `/ask/stream` (SSE)
+- [ ] Docker Compose and GitHub Actions CI with a smoke eval
 
 **Future work:** reranker, LLM-based chunking, guardrails against prompt injection, a tool-using incident-response agent over MCP that reuses this assistant.
 
