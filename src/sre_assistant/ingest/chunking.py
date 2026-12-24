@@ -27,6 +27,14 @@ def header_recursive(
             )
         )
 
+    for c in chunks:
+        c.metadata["ingest"] = {
+            "chunker": "header_recursive",
+            "chunk_size": settings.chunk_size,
+            "chunk_overlap": settings.overlap_chunk_size,
+            "embedding_model": settings.embedding_model,
+        }
+
     return chunks
 
 

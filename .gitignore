@@ -225,3 +225,7 @@ __marimo__/
 data/
 notes/
 scratch/
+
+# To ignore all tests
+# use git commit -f to add the run to the git
+evals/reports/runs/*

@@ -40,6 +40,12 @@ def test_header_recursive_with_short_doc() -> None:
     assert result[0].metadata["team"] == "test-team"
     assert result[0].metadata["source"] == "test.md"
     assert result[0].metadata["chunk_index"] == 0
+    assert result[0].metadata["ingest"] == {
+        "chunker": "header_recursive",
+        "chunk_size": 800,
+        "chunk_overlap": 100,
+        "embedding_model": "embedding-model",
+    }
     assert result[0].page_content == "doc title\n\n\n---\ndoc_id: doc-1\ntitle: doc title\n---\ntest content"
 
 
@@ -69,6 +75,12 @@ def test_header_recursive_with_long_doc() -> None:
         assert res.metadata["team"] == "test-team"
         assert res.metadata["source"] == "test.md"
         assert res.metadata["chunk_index"] == i
+        assert res.metadata["ingest"] == {
+            "chunker": "header_recursive",
+            "chunk_size": 800,
+            "chunk_overlap": 100,
+            "embedding_model": "embedding-model",
+        }
         assert "\ntest content" in res.page_content
         if i == 0:
             assert "doc title\n\n\n---\ndoc_id: doc-1\ntitle: doc title\n---" in res.page_content
@@ -109,6 +121,12 @@ def test_header_recursive_with_doc_with_headers() -> None:
         assert res.metadata["team"] == "test-team"
         assert res.metadata["source"] == "test.md"
         assert res.metadata["chunk_index"] == i
+        assert res.metadata["ingest"] == {
+            "chunker": "header_recursive",
+            "chunk_size": 800,
+            "chunk_overlap": 100,
+            "embedding_model": "embedding-model",
+        }
 
     assert (
         result[0].page_content
