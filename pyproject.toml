@@ -6,6 +6,7 @@ readme = "README.md"
 authors = [{ name = "Ismet Koralay", email = "ismetkoralay@gmail.com" }]
 requires-python = ">=3.14"
 dependencies = [
+    "fastembed>=0.10.0",
     "langchain-core>=1.9.5",
     "langchain-openai>=1.8.11",
     "langchain-qdrant>=1.2.0",
@@ -14,6 +15,7 @@ dependencies = [
     "pandas>=3.1.2",
     "pydantic-settings>=2.16.4",
     "pyyaml>=6.0.5",
+    "types-pyyaml>=6.0.12.20261223",
 ]
 
 [project.scripts]
