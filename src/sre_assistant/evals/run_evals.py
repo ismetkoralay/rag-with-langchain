@@ -72,7 +72,7 @@ def run(dataset_path: str, collection: str, retrieval_mode: RetrievalMode) -> No
     summary.round(3)
 
     now = datetime.now()
-    run_id = f"{now:%Y-%m-%dT%H%M}_{retrieval_mode}_{ingest_info['chunker']}"
+    run_id = f"{now:%Y-%m-%dT%H%M}_{retrieval_mode.value}_{ingest_info['chunker']}"
     config = {
         "run_id": run_id,
         "timestamp": f"{now:%Y-%m-%dT%H%M}",
@@ -97,7 +97,7 @@ def run(dataset_path: str, collection: str, retrieval_mode: RetrievalMode) -> No
     row = {
         "run_id": run_id,
         "collection": collection,
-        "model": retrieval_mode,
+        "mode": retrieval_mode,
         "chunker": config["chunker"],
         **summary.loc["all_answerable"].to_dict(),
     }
@@ -108,7 +108,7 @@ def run(dataset_path: str, collection: str, retrieval_mode: RetrievalMode) -> No
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ingest knowledge base docs into Qdrant")
     parser.add_argument("--collection", default=settings.kb_collection_name)
-    parser.add_argument("--mode", default=RetrievalMode.DENSE)
+    parser.add_argument("--mode", type=RetrievalMode, choices=list(RetrievalMode), default=RetrievalMode.DENSE)
     args = parser.parse_args()
     run("./runbook-copilot/evals/golden_set.jsonl", args.collection, args.mode)
     print("Eval run completed")
