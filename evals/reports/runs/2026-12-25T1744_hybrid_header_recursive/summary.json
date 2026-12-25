@@ -1,0 +1,37 @@
+{
+  "multi_doc":{
+    "hit_at_k":1.0,
+    "recall_at_k":0.8,
+    "precision_at_k":0.8668,
+    "reciprocal_rank":1.0,
+    "top_score":0.7333333611
+  },
+  "out_of_scope":{
+    "hit_at_k":null,
+    "recall_at_k":null,
+    "precision_at_k":null,
+    "reciprocal_rank":null,
+    "top_score":0.6283333361
+  },
+  "rewrite":{
+    "hit_at_k":1.0,
+    "recall_at_k":0.95,
+    "precision_at_k":0.4533,
+    "reciprocal_rank":0.87,
+    "top_score":0.7650000095
+  },
+  "single_doc":{
+    "hit_at_k":0.96,
+    "recall_at_k":0.96,
+    "precision_at_k":0.44656,
+    "reciprocal_rank":0.86664,
+    "top_score":0.8366666865
+  },
+  "all_answerable":{
+    "hit_at_k":0.975,
+    "recall_at_k":0.9375,
+    "precision_at_k":0.500775,
+    "reciprocal_rank":0.88415,
+    "top_score":0.8058333516
+  }
+}

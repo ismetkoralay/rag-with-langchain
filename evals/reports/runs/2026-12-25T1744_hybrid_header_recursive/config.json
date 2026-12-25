@@ -1,0 +1,14 @@
+{
+  "run_id": "2026-12-25T1744_hybrid_header_recursive",
+  "timestamp": "2026-12-25T1744",
+  "collection": "knowledge_base",
+  "mode": "hybrid",
+  "embedding_model": "nomic-embed-text:v1.5",
+  "chunker": "header_recursive",
+  "chunk_overlap": 100,
+  "chunk_size": 800,
+  "top_k": 5,
+  "git_commit": "50ab239",
+  "golden_set_path": "./runbook-copilot/evals/golden_set.jsonl",
+  "item_count": 50
+}

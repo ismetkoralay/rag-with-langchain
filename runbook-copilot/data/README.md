@@ -34,6 +34,6 @@ One JSON object per line:
 `smoke: true` marks 10 items for the CI eval job.
 The items were drafted by an LLM from the documents and then checked against them by a separate pass. Review them yourself before you rely on them.
 
-## Test fixtures: `../tests/fixtures/`
+## Test fixtures: `tests/fixtures/` (repo root)
 - `kb/`: 5 docs copied from `knowledge_base/`, for fast integration tests.
 - `retrieval_cases.jsonl`: `{"query", "expected_doc_id"}` pairs that must appear in the top 3 for these 5 docs.

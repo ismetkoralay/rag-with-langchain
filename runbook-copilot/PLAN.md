@@ -3,7 +3,7 @@
 An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
 The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
 
-**Status:** Lab 1 (dense retrieval baseline) done; config, ingest and the retrieval eval live in `src/`, and `sre-eval` reproduces Lab 1. Next: Lab 2 (hybrid retrieval). See README for results.
+**Status:** Labs 1 (dense) and 2 (hybrid) done; config, ingest and the retrieval eval live in `src/`. Next: Labs 3-4 (semantic chunking). See README for results.
 
 ## Working agreement
 - **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
@@ -87,7 +87,7 @@ Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite
 | Lab | Change | Status |
 |---|---|---|
 | 1 | Dense + header/recursive | Done: hit@5 0.925, recall@5 0.875, MRR 0.842 |
-| 2 | Hybrid retrieval | Next |
+| 2 | Hybrid retrieval | Done: hit@5 0.975, recall@5 0.938, MRR 0.884 |
 | 3 | Semantic chunking (dense) | |
 | 4 | Semantic chunking (hybrid) | |
 | 5 | Agent: `run_limit` 1 vs 3 | Shows what the retry loop is worth |
@@ -113,7 +113,7 @@ Each milestone only uses what earlier ones built.
 - [x] Config: `config.py` (pydantic-settings, `.env` at the repo root), `.env.example`
 - [x] Ingest in `src/`: loader, chunkers, `ingest()` + `sre-ingest` CLI; first unit tests (pytest + markers)
 - [x] Retrieval eval in `src/`: `retrieval/store.py`, `evals/metrics.py` (unit-tested), `run_evals.py` + `sre-eval`; reproduces Lab 1
-- [ ] Lab 2: hybrid retrieval (same collection, `sre-eval --mode hybrid`)
+- [x] Lab 2: hybrid retrieval (same collection, `sre-eval --mode hybrid`)
 - [ ] Labs 3-4: semantic chunking (dense and hybrid)
 - [ ] Search tool `search_runbooks` + integration tests on the fixture corpus
 - [ ] Agent: `llm.py`, `create_agent` + tool + `RunbookAnswer` + `ToolCallLimitMiddleware` (tried in a lab first)
@@ -130,12 +130,14 @@ Each milestone only uses what earlier ones built.
 knowledge_base/                  # 45 synthetic docs: the only thing ingested
 labs/                            # experiment notebooks
 src/sre_assistant/               # application code
+evals/reports/                   # saved eval runs + results.csv
+tests/unit/                      # unit tests
+tests/fixtures/                  # 5-doc corpus + retrieval cases
 runbook-copilot/
   PLAN.md                        # this file
   data/README.md                 # data card
   data/world_bible.md            # canonical facts the docs were written from (never ingest)
   evals/golden_set.jsonl, judge_rubrics.md
-  tests/fixtures/                # 5-doc corpus + retrieval cases
 compose.yml, pyproject.toml, README.md
 ```
 
