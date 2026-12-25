@@ -222,10 +222,12 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-data/
+/data/
 notes/
 scratch/
 
 # To ignore all tests
 # use git commit -f to add the run to the git
 evals/reports/runs/*
+
+next_steps.txt

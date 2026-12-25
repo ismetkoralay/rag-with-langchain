@@ -81,17 +81,25 @@ flowchart LR
 # 1. Install dependencies
 uv sync
 
-# 2. Start Qdrant
+# 2. Create your settings file (see the note below)
+cp .env.example .env
+
+# 3. Start Qdrant
 docker compose up -d
 
-# 3. Pull the embedding model
+# 4. Pull the embedding model
 ollama pull nomic-embed-text:v1.5
 
-# 4. Run the retrieval lab
-uv run jupyter lab labs/lab_1.ipynb
+# 5. Ingest the knowledge base
+uv run sre-ingest
+
+# 6. Run the retrieval eval (from the repo root)
+uv run sre-eval
 ```
 
-> The Qdrant server is pinned to a version compatible with the `qdrant-client` that `langchain-qdrant` requires. See the comment in `compose.yml`.
+Each eval run saves its config, summary and per-question results under `evals/reports/runs/`, and adds a row to `evals/reports/results.csv`. Unit tests need no services: `uv run pytest`.
+
+> The Qdrant server is pinned to a version compatible with the `qdrant-client` that `langchain-qdrant` requires.
 
 ---
 
@@ -203,7 +211,7 @@ Lab 1 measures the tool on the user's original wording, which is effectively the
 | Structured final output (`response_format`) | Free-text answer | `decision` and `citations` are fields, so refusal and citation metrics need no text parsing |
 | Doc-level labels | Chunk-level labels | Chunking experiments don't invalidate the golden set |
 | Deterministic chunk ids (`uuid5(doc_id:chunk_index)`) | Random ids | Re-ingesting doesn't create duplicates |
-| One collection per chunker and retrieval mode | One shared collection | Experiments can't mix chunks from different strategies; hybrid needs sparse vectors stored at ingest time |
+| One collection per chunker, always ingested with dense + sparse vectors | One shared collection, or one per retrieval mode | Experiments can't mix chunks from different strategies, and dense vs hybrid compares the same stored chunks |
 | Embedding-based semantic chunking | LLM-based chunking | One forward pass per sentence instead of token generation: cheaper, faster, deterministic |
 | Metrics in plain Python | ranx, pytrec_eval | Small, explainable, unit-tested with hand-computed values |
 | Synthetic knowledge base | Real public runbooks | Facts can't be known from pre-training, and no licensing issues |
@@ -215,17 +223,22 @@ Lab 1 measures the tool on the user's original wording, which is effectively the
 ```
 .
 ├── knowledge_base/              # 45 synthetic runbooks and postmortems (the only thing ingested)
-├── labs/                        # experiment notebooks, one change per lab
-│   └── lab_1.ipynb              # dense retrieval baseline
-├── src/sre_assistant/           # application code (in progress)
+├── labs/                        # experiment notebooks
+│   └── lab_1_header_recursive_dense.ipynb
+├── src/sre_assistant/
+│   ├── config.py                # settings, read from .env
+│   ├── llm.py                   # dense and sparse embedding models
+│   ├── ingest/                  # load, chunk and index the docs (sre-ingest)
+│   ├── retrieval/               # connect to an existing collection
+│   └── evals/                   # metrics and eval runner (sre-eval)
+├── evals/reports/               # results.csv + one folder per saved run
+├── tests/
+│   ├── unit/
+│   └── fixtures/                # 5-doc corpus + retrieval cases for integration tests
 ├── runbook-copilot/
 │   ├── PLAN.md                  # design decisions, eval plan, milestones
-│   ├── data/README.md           # data card
-│   ├── data/world_bible.md      # canonical facts behind the docs (never ingest)
-│   ├── evals/
-│   │   ├── golden_set.jsonl     # 50 labelled questions
-│   │   └── judge_rubrics.md     # LLM-as-a-judge scoring guides
-│   └── tests/fixtures/          # 5-doc corpus + retrieval cases for integration tests
+│   ├── data/                    # data card + the facts behind the docs (never ingest)
+│   └── evals/                   # golden set (50 questions) + judge rubrics
 ├── compose.yml                  # Qdrant
 └── pyproject.toml
 ```
@@ -236,7 +249,7 @@ Lab 1 measures the tool on the user's original wording, which is effectively the
 
 - [x] Synthetic knowledge base and golden set
 - [x] Lab 1: dense retrieval baseline
-- [ ] Ingest and retrieval eval moved from notebooks into `src/`, with unit tests
+- [x] Ingest and retrieval eval moved from notebooks into `src/`, with unit tests
 - [ ] Lab 2: hybrid retrieval
 - [ ] Labs 3-4: semantic chunking
 - [ ] Search tool + integration tests

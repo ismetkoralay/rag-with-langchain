@@ -3,7 +3,7 @@
 An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
 The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
 
-**Status:** Lab 1 (dense retrieval baseline) done. Next: config + move ingest and the retrieval eval from the notebook into `src/`, then Lab 2 (hybrid retrieval). See README for results.
+**Status:** Lab 1 (dense retrieval baseline) done; config, ingest and the retrieval eval live in `src/`, and `sre-eval` reproduces Lab 1. Next: Lab 2 (hybrid retrieval). See README for results.
 
 ## Working agreement
 - **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
@@ -21,7 +21,7 @@ The goal is to show agentic RAG, evals and observability end to end, not to solv
 | Vector store | Qdrant in Docker. Server pinned to match the `qdrant-client` that `langchain-qdrant` requires |
 | Knowledge base | 45 **synthetic** Markdown docs in `knowledge_base/` |
 | Chunking | Baseline: Markdown-header + recursive (800/100), title and section path prepended. **Experiment:** embedding-based `SemanticChunker` (not LLM-based) |
-| Retrieval | Dense baseline; hybrid (dense + BM25) as an experiment. Hybrid needs sparse vectors stored at ingest time, so it gets its own collection. `TOP_K = 5` everywhere |
+| Retrieval | Dense baseline; hybrid (dense + BM25) as an experiment. Ingest always stores dense + sparse vectors; the mode is chosen at search time. `TOP_K = 5` everywhere |
 | Observability | **Langfuse Cloud** (Hobby) **and Arize Phoenix** (local Docker), switched with `TRACING=langfuse\|phoenix\|both` |
 | API | FastAPI: `POST /ask`, `POST /ask/stream` (SSE), `GET /healthz` |
 | Evals | Plain Python metrics + own judge prompts; results saved to `evals/reports/` and pushed to Langfuse |
@@ -41,7 +41,7 @@ flowchart LR
 1. Load Markdown; YAML front matter becomes metadata.
 2. Chunk: header split, then recursive split; prepend the title and section path; copy the doc metadata onto every chunk.
 3. Embed and upsert with deterministic ids `uuid5(NAMESPACE_URL, f"{doc_id}:{chunk_index}")`.
-4. **One collection per chunker and retrieval mode** (e.g. `kb_header_recursive`, `kb_header_recursive_hybrid`, `kb_semantic`), with `force_recreate=True` when its chunking changes. A hybrid collection stores dense + sparse (BM25) vectors, so it can't reuse a dense-only collection.
+4. **One collection per chunker** (`knowledge_base` for header + recursive, `kb_semantic` for semantic), with `force_recreate=True` when its chunking changes. Every collection is ingested in hybrid mode (dense + sparse BM25 vectors), so the same collection serves both dense and hybrid search.
 
 **Tool `search_runbooks(query: str)`:** `similarity_search_with_score(query, k=TOP_K)`. It returns, for each chunk, the `doc_id`, title, section, score and text. The docstring tells the model what the knowledge base contains, because the model reads it to decide when to search.
 
@@ -110,10 +110,10 @@ Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite
 Each milestone only uses what earlier ones built.
 - [x] Synthetic knowledge base, golden set, fixtures
 - [x] Lab 1: dense retrieval baseline (notebook)
-- [ ] Config: `config.py` (pydantic-settings, `.env` at the repo root), `.env.example`
-- [ ] Ingest in `src/`: loader, chunkers, `ingest()` + `sre-ingest` CLI; first unit tests (pytest + markers)
-- [ ] Retrieval eval in `src/`: `retrieval/store.py`, `evals/metrics.py` (unit-tested), `run_eval.py` + `sre-eval`; reproduces Lab 1
-- [ ] Lab 2: hybrid retrieval (separate collection with sparse vectors)
+- [x] Config: `config.py` (pydantic-settings, `.env` at the repo root), `.env.example`
+- [x] Ingest in `src/`: loader, chunkers, `ingest()` + `sre-ingest` CLI; first unit tests (pytest + markers)
+- [x] Retrieval eval in `src/`: `retrieval/store.py`, `evals/metrics.py` (unit-tested), `run_evals.py` + `sre-eval`; reproduces Lab 1
+- [ ] Lab 2: hybrid retrieval (same collection, `sre-eval --mode hybrid`)
 - [ ] Labs 3-4: semantic chunking (dense and hybrid)
 - [ ] Search tool `search_runbooks` + integration tests on the fixture corpus
 - [ ] Agent: `llm.py`, `create_agent` + tool + `RunbookAnswer` + `ToolCallLimitMiddleware` (tried in a lab first)
