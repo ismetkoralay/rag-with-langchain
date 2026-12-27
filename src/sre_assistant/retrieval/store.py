@@ -15,6 +15,7 @@ def get_vector_store(collection: str, retrieval_mode: RetrievalMode = RetrievalM
         url=settings.vector_store_url,
         api_key=settings.vector_store_api_key.get_secret_value(),
         prefer_grpc=True,
+        grpc_port=settings.vector_store_grpc_port,
     )
 
 

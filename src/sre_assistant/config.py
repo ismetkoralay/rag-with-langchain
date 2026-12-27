@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = SecretStr("api-key")
 
     vector_store_url: str = "http://localhost:6333"
+    vector_store_grpc_port: int = 6334
     vector_store_api_key: SecretStr = SecretStr("api-key")
 
     kb_collection_name: str = "knowledge_base"

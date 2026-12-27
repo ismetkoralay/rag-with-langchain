@@ -51,7 +51,7 @@ flowchart LR
 |---|---|
 | **Ingest** (offline) | Markdown docs, then front matter becomes metadata, then the text is chunked, embedded and upserted into Qdrant with deterministic ids |
 | **Agent** | `create_agent` with one tool. The LLM decides whether to search and writes the query itself |
-| **Tool: `search_runbooks(query)`** | Returns the top-k chunks with `doc_id` and similarity score |
+| **Tool: `search_runbooks(query)`** | Returns the top-k chunks, each labelled with its `doc_id` so the agent can cite it |
 | **Retry loop** | If the results don't answer the question, the agent searches again with a different query. Capped by `ToolCallLimitMiddleware` (e.g. 3 searches per question) |
 | **Final output** | Structured `RunbookAnswer`: `decision` (`answered` / `refused`), `answer`, `citations`. A refusal has no citations |
 

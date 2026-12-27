@@ -43,7 +43,7 @@ flowchart LR
 3. Embed and upsert with deterministic ids `uuid5(NAMESPACE_URL, f"{doc_id}:{chunk_index}")`.
 4. **One collection per chunker** (`knowledge_base` for header + recursive, `kb_semantic` for semantic), with `force_recreate=True` when its chunking changes. Every collection is ingested in hybrid mode (dense + sparse BM25 vectors), so the same collection serves both dense and hybrid search.
 
-**Tool `search_runbooks(query: str)`:** `similarity_search_with_score(query, k=TOP_K)`. It returns, for each chunk, the `doc_id`, title, section, score and text. The docstring tells the model what the knowledge base contains, because the model reads it to decide when to search.
+**Tool `search_runbooks(query: str)`:** the model writes the query, and the tool calls `search()` from `retrieval/store.py`. The model sees each chunk's `doc_id` (for citations) and text, which already starts with the title and section path. It doesn't see the score, because hybrid scores come from rank and can't signal relevance. The documents are also returned as an artifact for the evals and debugging. The docstring tells the model what the knowledge base contains, because the model reads it to decide when to search.
 
 **Structured output `RunbookAnswer`:**
 | Field | Type | Notes |
@@ -102,9 +102,9 @@ Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite
 - **unit** (no network):
   - loader and front-matter parsing, chunker, chunk ids, metric functions (on hand-computed toy data), schemas, SSE formatter
   - the agent with a fake model that emits tool calls. `GenericFakeChatModel` has no `bind_tools`, so subclass it with `def bind_tools(self, tools, **kw): return self`
-- **integration:** real Qdrant + embeddings on `tests/fixtures/kb/` (5 docs) in a separate collection; `tests/fixtures/retrieval_cases.jsonl` must hit the top 3. API tests use `httpx.ASGITransport` and a fake model.
+- **integration:** real embeddings (Ollama) and a throwaway Qdrant started by Testcontainers, on `tests/fixtures/kb/` (5 docs); `tests/fixtures/retrieval_cases.jsonl` must hit the top 3. API tests use `httpx.ASGITransport` and a fake model.
 - **eval:** `pytest -m eval` runs the 10 `smoke: true` golden items against a real model, with thresholds.
-- **CI:** lint + unit on every push; integration with a Qdrant service container; eval-smoke on manual dispatch or nightly only (free-tier quotas).
+- **CI:** lint + unit on every push; integration with Testcontainers (no separate Qdrant service needed); embeddings from Ollama installed on the runner, with only `nomic-embed-text:v1.5`; eval-smoke on manual dispatch or nightly only (free-tier quotas).
 
 ## Milestones
 Each milestone only uses what earlier ones built.

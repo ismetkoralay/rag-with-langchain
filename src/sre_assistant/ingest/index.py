@@ -28,6 +28,7 @@ def build_store(
         ids=chunk_ids,
         url=vector_store_url,
         prefer_grpc=True,
+        grpc_port=settings.vector_store_grpc_port,
         api_key=api_key,
         force_recreate=recreate,
         collection_name=collection_name,
