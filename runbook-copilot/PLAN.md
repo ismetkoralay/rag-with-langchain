@@ -3,7 +3,7 @@
 An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
 The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
 
-**Status:** Labs 1 (dense) and 2 (hybrid) done; config, ingest and the retrieval eval live in `src/`. Next: Labs 3-4 (semantic chunking). See README for results.
+**Status:** Labs 1-4 (retrieval) and Lab 5 (first agent run, 10 questions) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Next: tracing. See README for results.
 
 ## Working agreement
 - **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
@@ -15,13 +15,13 @@ The goal is to show agentic RAG, evals and observability end to end, not to solv
 | Area | Choice |
 |---|---|
 | Agent pattern | **Tool-calling agent:** `create_agent(model, tools=[search_runbooks], system_prompt=SYSTEM_PROMPT, response_format=RunbookAnswer, middleware=[ToolCallLimitMiddleware(tool_name="search_runbooks", run_limit=3)])` |
-| Generator LLM | Ollama locally (a model with reliable tool calling, e.g. `gpt-oss:20b`); free-tier cloud as fallback (Groq) |
+| Generator LLM | `qwen3.5:9b` via Ollama (`CHAT_MODEL` setting); free-tier cloud as fallback (Groq) |
 | Judge LLM | Different model family from the generator (Gemini free tier or a local Gemma) |
 | Embeddings | `nomic-embed-text:v1.5` via Ollama (native Ollama, not in Docker) |
 | Vector store | Qdrant in Docker. Server pinned to match the `qdrant-client` that `langchain-qdrant` requires |
 | Knowledge base | 45 **synthetic** Markdown docs in `knowledge_base/` |
-| Chunking | Baseline: Markdown-header + recursive (800/100), title and section path prepended. **Experiment:** embedding-based `SemanticChunker` (not LLM-based) |
-| Retrieval | Dense baseline; hybrid (dense + BM25) as an experiment. Ingest always stores dense + sparse vectors; the mode is chosen at search time. `TOP_K = 5` everywhere |
+| Chunking | **Markdown-header + recursive** (800/100), title and section path prepended. The embedding-based `SemanticChunker` was tested in Labs 3-4 and performed about equally, so the simpler one was kept |
+| Retrieval | **Hybrid** (dense + BM25); dense was the baseline. `search()` fetches 20 results, sorts ties in a fixed order and keeps the top 5, so results are repeatable. Ingest always stores dense + sparse vectors; the mode is chosen at search time. `TOP_K = 5` everywhere |
 | Observability | **Langfuse Cloud** (Hobby) **and Arize Phoenix** (local Docker), switched with `TRACING=langfuse\|phoenix\|both` |
 | API | FastAPI: `POST /ask`, `POST /ask/stream` (SSE), `GET /healthz` |
 | Evals | Plain Python metrics + own judge prompts; results saved to `evals/reports/` and pushed to Langfuse |
@@ -41,7 +41,7 @@ flowchart LR
 1. Load Markdown; YAML front matter becomes metadata.
 2. Chunk: header split, then recursive split; prepend the title and section path; copy the doc metadata onto every chunk.
 3. Embed and upsert with deterministic ids `uuid5(NAMESPACE_URL, f"{doc_id}:{chunk_index}")`.
-4. **One collection per chunker** (`knowledge_base` for header + recursive, `kb_semantic` for semantic), with `force_recreate=True` when its chunking changes. Every collection is ingested in hybrid mode (dense + sparse BM25 vectors), so the same collection serves both dense and hybrid search.
+4. **One collection per chunker** (`knowledge_base` for header + recursive, `knowledge_base_semantic` for semantic), with `force_recreate=True` when its chunking changes. Every collection is ingested in hybrid mode (dense + sparse BM25 vectors), so the same collection serves both dense and hybrid search.
 
 **Tool `search_runbooks(query: str)`:** the model writes the query, and the tool calls `search()` from `retrieval/store.py`. The model sees each chunk's `doc_id` (for citations) and text, which already starts with the title and section path. It doesn't see the score, because hybrid scores come from rank and can't signal relevance. The documents are also returned as an artifact for the evals and debugging. The docstring tells the model what the knowledge base contains, because the model reads it to decide when to search.
 
@@ -54,7 +54,9 @@ flowchart LR
 | `answer` | `str` | Empty or a short reason when refused |
 | `citations` | `list[str]` | `doc_id`s actually used; empty when refused |
 
-**Keep the core as a pure function** `answer_question(q) -> AskResponse`, with FastAPI as a thin layer on top. The later MCP project then wraps the same function.
+**How the structured output works:** `ToolStrategy` adds `RunbookAnswer` as a tool. Ollama's OpenAI-compatible API ignores `tool_choice`, so the system prompt tells the model to call it. If it still replies in plain text, a second call formats the reply.
+
+**Keep the core as a plain function** `answer_question(agent, query)`, which returns the answer, the queries and the found `doc_id`s, with FastAPI as a thin layer on top. `queries` includes searches blocked by the limit, so count the executed searches separately. The later MCP project then wraps the same function.
 
 ## API
 - `POST /ask` returns `{decision, answer, citations, searches: [queries], trace_id, latency_ms}`.
@@ -89,16 +91,17 @@ Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite
 | Lab | Change | Status |
 |---|---|---|
 | 1 | Dense + header/recursive | Done: hit@5 0.925, recall@5 0.875, MRR 0.842 |
-| 2 | Hybrid retrieval | Done: hit@5 0.975, recall@5 0.938, MRR 0.884 |
-| 3 | Semantic chunking (dense) | |
-| 4 | Semantic chunking (hybrid) | |
-| 5 | Agent: `run_limit` 1 vs 3 | Shows what the retry loop is worth |
+| 2 | Hybrid retrieval | Done: hit@5 0.950, recall@5 0.912, MRR 0.879 |
+| 3 | Semantic chunking (dense) | Done: hit@5 0.925, recall@5 0.875, MRR 0.850 |
+| 4 | Semantic chunking (hybrid) | Done: hit@5 0.975, recall@5 0.925, MRR 0.869 |
+| 5 | First agent run on 10 questions | Done: 10 of 10 correct decisions |
+| 6 | Agent: `run_limit` 1 vs 3, on all 50 questions | Shows what the retry loop is worth |
 
 **Known findings to test against:**
-- Process docs (RB-26) lose to topic docs.
-- Vocabulary mismatch (q008, "backup payment provider" vs "PSP failover").
-- Multi-doc recall is 0.70.
-- Out-of-scope top scores almost separate from answerable ones.
+- Process docs (RB-26) lose to topic docs: q024 and q040 miss in hybrid search, but the agent's own queries found them in Lab 5.
+- Multi-doc recall is 0.80 with hybrid search.
+- Dense top scores almost separate out-of-scope from answerable questions; hybrid scores don't.
+- q028: the agent answered only one of two parts, although it found both docs.
 
 ## Tests
 - **unit** (no network):
@@ -116,12 +119,12 @@ Each milestone only uses what earlier ones built.
 - [x] Ingest in `src/`: loader, chunkers, `ingest()` + `sre-ingest` CLI; first unit tests (pytest + markers)
 - [x] Retrieval eval in `src/`: `retrieval/store.py`, `evals/metrics.py` (unit-tested), `run_evals.py` + `sre-eval`; reproduces Lab 1
 - [x] Lab 2: hybrid retrieval (same collection, `sre-eval --mode hybrid`)
-- [ ] Labs 3-4: semantic chunking (dense and hybrid)
-- [ ] Search tool `search_runbooks` + integration tests on the fixture corpus
-- [ ] Agent: `get_chat_model()` in `llm.py`, `create_agent` + tool + system prompt + `RunbookAnswer` + `ToolCallLimitMiddleware` (tried in a lab first)
+- [x] Labs 3-4: semantic chunking (dense and hybrid)
+- [x] Search tool `search_runbooks` + integration tests on the fixture corpus
+- [x] Agent: `get_chat_model()` in `llm.py`, `create_agent` + tool + system prompt + `RunbookAnswer` + `ToolCallLimitMiddleware` (tried in Lab 5 first)
 - [ ] Tracing: Langfuse + Phoenix (used to debug the agent from here on)
-- [ ] Agent unit tests with a fake tool-calling model
-- [ ] Agent eval (citations, refusals, searches, all-results retrieval); Lab 5
+- [x] Agent unit tests with a fake tool-calling model
+- [ ] Agent eval (citations, refusals, searches, all-results retrieval) on all 50 questions; Lab 6
 - [ ] LLM-as-a-judge (`judges.py`, `get_judge_model()` in `llm.py`) + agreement check against hand scores
 - [ ] FastAPI `/ask` and `/ask/stream`; per-request JSON logs; tests
 - [ ] Compose (API, Qdrant, Phoenix); GitHub Actions CI (eval-smoke uses the cloud fallback model)
@@ -134,6 +137,7 @@ labs/                            # experiment notebooks
 src/sre_assistant/               # application code
 evals/reports/                   # saved eval runs + results.csv
 tests/unit/                      # unit tests
+tests/integration/               # real Qdrant (Testcontainers) + Ollama embeddings
 tests/fixtures/                  # 5-doc corpus + retrieval cases
 runbook-copilot/
   PLAN.md                        # this file
