@@ -10,7 +10,7 @@ from langchain_qdrant import RetrievalMode
 
 from sre_assistant.config import settings
 from sre_assistant.helpers.document import dedupe_doc_ids
-from sre_assistant.retrieval.store import get_vector_store
+from sre_assistant.retrieval.store import get_vector_store, search
 
 from .metrics import hit_at_k, precision_at_k, recall_at_k, reciprocal_rank
 
@@ -30,7 +30,7 @@ def run(dataset_path: str, collection: str, retrieval_mode: RetrievalMode) -> No
                 continue
             item_count += 1
             current = json.loads(line)
-            search_results = vector_store.similarity_search_with_score(query=current["question"], k=k)
+            search_results = search(vector_store, current["question"], k, settings.fetch_k)
             retrieved_docs: list[Document] = []
             for doc, score in search_results:
                 doc.metadata["score"] = score
@@ -79,6 +79,7 @@ def run(dataset_path: str, collection: str, retrieval_mode: RetrievalMode) -> No
         "collection": collection,
         "mode": retrieval_mode,
         **ingest_info,
+        "fetch_k": settings.fetch_k,
         "top_k": settings.top_k,
         "git_commit": subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True

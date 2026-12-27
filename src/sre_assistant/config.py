@@ -16,12 +16,17 @@ class Settings(BaseSettings):
 
     vector_store_url: str = "http://localhost:6333"
     vector_store_api_key: SecretStr = SecretStr("api-key")
+
     kb_collection_name: str = "knowledge_base"
     kb_test_collection_name: str = "test_knowledge_base"
+
+    kb_semantic_collection_name: str = "knowledge_base_semantic"
+    kb_test_semantic_collection_name: str = "test_knowledge_base_semantic"
 
     embedding_model: str = "nomic-embed-text:v1.5"
     top_k: int = 5
     top_k_test: int = 3
+    fetch_k: int = 20
 
     chunk_size: int = 800
     overlap_chunk_size: int = 100

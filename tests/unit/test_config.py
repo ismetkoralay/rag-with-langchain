@@ -37,6 +37,16 @@ def test_kb_test_collection_name_loaded_from_env() -> None:
 
 
 @pytest.mark.unit
+def test_kb_semantic_collection_name_loaded_from_env() -> None:
+    assert settings.kb_semantic_collection_name == "semantic-collection-name"
+
+
+@pytest.mark.unit
+def test_kb_test_semantic_collection_name_loaded_from_env() -> None:
+    assert settings.kb_test_semantic_collection_name == "test-semantic-collection-name"
+
+
+@pytest.mark.unit
 def test_embedding_model_loaded_from_env() -> None:
     assert settings.embedding_model == "embedding-model"
 
@@ -49,6 +59,11 @@ def test_top_k_loaded_from_env() -> None:
 @pytest.mark.unit
 def test_top_k_test_loaded_from_env() -> None:
     assert settings.top_k_test == 2
+
+
+@pytest.mark.unit
+def test_fetch_k_loaded_from_env() -> None:
+    assert settings.fetch_k == 10
 
 
 @pytest.mark.unit
@@ -76,9 +91,12 @@ def test_default_settings_isolated_env(tmp_path: Path, monkeypatch: pytest.Monke
         "VECTOR_STORE_API_KEY",
         "KB_COLLECTION_NAME",
         "KB_TEST_COLLECTION_NAME",
+        "KB_SEMANTIC_COLLECTION_NAME",
+        "KB_TEST_SEMANTIC_COLLECTION_NAME",
         "EMBEDDING_MODEL",
         "TOP_K",
         "TOP_K_TEST",
+        "FETCH_K",
         "CHUNK_SIZE",
         "OVERLAP_CHUNK_SIZE",
         "KNOWLEDGE_BASE_DIR",
@@ -95,9 +113,12 @@ def test_default_settings_isolated_env(tmp_path: Path, monkeypatch: pytest.Monke
     assert default_settings.vector_store_api_key == SecretStr("api-key")
     assert default_settings.kb_collection_name == "knowledge_base"
     assert default_settings.kb_test_collection_name == "test_knowledge_base"
+    assert default_settings.kb_semantic_collection_name == "knowledge_base_semantic"
+    assert default_settings.kb_test_semantic_collection_name == "test_knowledge_base_semantic"
     assert default_settings.embedding_model == "nomic-embed-text:v1.5"
     assert default_settings.top_k == 5
     assert default_settings.top_k_test == 3
+    assert default_settings.fetch_k == 20
     assert default_settings.chunk_size == 800
     REPO_ROOT = Path(__file__).resolve().parents[2]
     assert default_settings.knowledge_base_dir == Path(REPO_ROOT / "knowledge_base")
