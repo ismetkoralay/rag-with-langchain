@@ -1,15 +1,15 @@
 {
-  "run_id": "2026-12-27T1521_dense_header_recursive",
-  "timestamp": "2026-12-27T1521",
+  "run_id": "2026-12-27T2012_dense_header_recursive",
+  "timestamp": "2026-12-27T2012",
   "collection": "knowledge_base",
   "mode": "dense",
-  "chunker": "header_recursive",
   "chunk_overlap": 100,
   "chunk_size": 800,
+  "chunker": "header_recursive",
   "embedding_model": "nomic-embed-text:v1.5",
   "fetch_k": 20,
   "top_k": 5,
-  "git_commit": "552e3e0",
+  "git_commit": "1fc072f",
   "golden_set_path": "./runbook-copilot/evals/golden_set.jsonl",
   "item_count": 50
 }

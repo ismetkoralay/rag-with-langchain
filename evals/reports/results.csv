@@ -1,7 +1,5 @@
 run_id,collection,mode,chunker,hit_at_k,recall_at_k,precision_at_k,reciprocal_rank,top_score
-2026-12-27T1521_dense_header_recursive,knowledge_base,dense,header_recursive,0.925,0.875,0.5770250000000001,0.8416499999999999,0.7541557565331459
-2026-12-27T1521_hybrid_header_recursive,knowledge_base,hybrid,header_recursive,0.95,0.9125,0.5270250000000001,0.8791499999999999,0.8097222372889519
-2026-12-27T1523_dense_semantic,knowledge_base_semantic,dense,semantic,0.925,0.875,0.5811999999999999,0.85,0.7562355607748031
-2026-12-27T1523_hybrid_semantic,knowledge_base_semantic,hybrid,semantic,0.975,0.925,0.533275,0.8687250000000001,0.8283928692340851
-2026-12-27T1804_dense_semantic,knowledge_base_semantic,dense,semantic,0.925,0.875,0.5811999999999999,0.85,0.7562355607748031
-2026-12-27T1804_hybrid_semantic,knowledge_base_semantic,hybrid,semantic,0.975,0.925,0.533275,0.8687250000000001,0.8283928692340851
+2026-12-27T2012_dense_header_recursive,knowledge_base,dense,header_recursive,0.925,0.875,0.5770250000000001,0.8416499999999999,0.7541557565331459
+2026-12-27T2012_hybrid_header_recursive,knowledge_base,hybrid,header_recursive,0.95,0.9125,0.5270250000000001,0.8791499999999999,0.8097222372889519
+2026-12-27T2013_dense_semantic,knowledge_base_semantic,dense,semantic,0.925,0.875,0.5811999999999999,0.85,0.7562355607748031
+2026-12-27T2013_hybrid_semantic,knowledge_base_semantic,hybrid,semantic,0.975,0.925,0.533275,0.8687250000000001,0.8283928692340851

@@ -1,16 +1,16 @@
 {
-  "run_id": "2026-12-27T1804_dense_semantic",
-  "timestamp": "2026-12-27T1804",
+  "run_id": "2026-12-27T2013_dense_semantic",
+  "timestamp": "2026-12-27T2013",
   "collection": "knowledge_base_semantic",
   "mode": "dense",
-  "chunker": "semantic",
-  "breakpoint_amount": 95,
-  "embedding_model": "nomic-embed-text:v1.5",
   "breakpoint_type": "percentile",
+  "embedding_model": "nomic-embed-text:v1.5",
+  "chunker": "semantic",
   "min_chunk_size": 200,
+  "breakpoint_amount": 95,
   "fetch_k": 20,
   "top_k": 5,
-  "git_commit": "453b7d8",
+  "git_commit": "1fc072f",
   "golden_set_path": "./runbook-copilot/evals/golden_set.jsonl",
   "item_count": 50
 }
