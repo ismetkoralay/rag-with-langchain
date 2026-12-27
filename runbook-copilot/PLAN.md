@@ -20,7 +20,7 @@ The goal is to show agentic RAG, evals and observability end to end, not to solv
 | Embeddings | `nomic-embed-text:v1.5` via Ollama (native Ollama, not in Docker) |
 | Vector store | Qdrant in Docker. Server pinned to match the `qdrant-client` that `langchain-qdrant` requires |
 | Knowledge base | 45 **synthetic** Markdown docs in `knowledge_base/` |
-| Chunking | **Markdown-header + recursive** (800/100), title and section path prepended. The embedding-based `SemanticChunker` was tested in Labs 3-4 and performed about equally, so the simpler one was kept |
+| Chunking | **Markdown-header + recursive** (800/100), title and section path prepended. The embedding-based `SemanticChunker` was tested in Labs 3-4 and performed about equally but ingested 3.7 times slower (22.0 s vs 6.0 s), so the simpler one was kept |
 | Retrieval | **Hybrid** (dense + BM25); dense was the baseline. `search()` fetches 20 results, sorts ties in a fixed order and keeps the top 5, so results are repeatable. Ingest always stores dense + sparse vectors; the mode is chosen at search time. `TOP_K = 5` everywhere |
 | Observability | **Langfuse Cloud** (Hobby) **and Arize Phoenix** (local Docker), switched with `TRACING=langfuse\|phoenix\|both` |
 | API | FastAPI: `POST /ask`, `POST /ask/stream` (SSE), `GET /healthz` |

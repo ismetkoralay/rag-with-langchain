@@ -229,10 +229,17 @@ Lab 1 measures the tool on the user's original wording, which is effectively the
 
 **Setup:** same header split, prepended title and section path, and search as Labs 1-2. Only the splitter inside each section changes: `SemanticChunker` with a 95th percentile breakpoint and a 200-character minimum. Lab 3 is dense, Lab 4 is hybrid.
 
-| Chunker | Chunks | Min length | Median | Max |
-|---|---|---|---|---|
-| Header + recursive | 465 | 81 | 447 | 921 |
-| Semantic | 540 | 72 | 340 | 2,014 |
+| Chunker | Chunks | Min length | Median | Max | Ingest time |
+|---|---|---|---|---|---|
+| Header + recursive | 465 | 81 | 447 | 921 | **6.0 s** |
+| Semantic | 540 | 72 | 340 | 2,014 | **22.0 s** |
+
+Lengths are in characters. Ingest time is the median of 3 full runs on an M4 Pro, including startup:
+
+```bash
+time uv run sre-ingest --chunker header_recursive --collection knowledge_base
+time uv run sre-ingest --chunker semantic --collection knowledge_base_semantic
+```
 
 | Slice | hit@5 (dense / hybrid) | recall@5 | precision@5 | MRR |
 |---|---|---|---|---|
@@ -246,8 +253,9 @@ Lab 1 measures the tool on the user's original wording, which is effectively the
 2. **The search mode matters more than the chunker.** Switching to hybrid fixed misses with both chunkers. Switching chunkers fixed none in dense mode and one in hybrid.
 3. **It doesn't fix multi-doc recall.** Recall on `multi_doc` goes from 0.70 to 0.80 in dense mode, but from 0.80 to 0.70 in hybrid. With 5 questions, each step is a single document.
 4. **Semantic chunks have no size limit.** The longest is 2,014 characters, because the chunker only splits at sentence ends and some command blocks and lists have none.
+5. **Semantic ingest is 3.7 times slower.** It embeds about 2,000 sentence groups just to find the split points, before embedding the final chunks. This only affects ingest, not search.
 
-**Decision:** the agent uses **header + recursive with hybrid search**. Results are about equal, and this chunker is simpler, needs no embedding calls to split, and doesn't rely on the unmaintained `langchain-experimental` package.
+**Decision:** the agent uses **header + recursive with hybrid search**. Results are about equal, and this chunker is simpler, ingests 3.7 times faster, and doesn't rely on the unmaintained `langchain-experimental` package.
 
 **Next:** the agent, to see whether its own queries find what the user's wording can't.
 
