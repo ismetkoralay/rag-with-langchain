@@ -1,13 +1,20 @@
+from functools import lru_cache
+
 from langchain_core.documents import Document
 from langchain_core.tools import tool
-from langchain_qdrant import RetrievalMode
+from langchain_qdrant import QdrantVectorStore, RetrievalMode
 
 from sre_assistant.config import settings
 
 from .store import get_vector_store, search
 
 
-@tool(parse_docstring=True)
+@lru_cache
+def _store() -> QdrantVectorStore:
+    return get_vector_store(settings.kb_collection_name, RetrievalMode.HYBRID)
+
+
+@tool(parse_docstring=True, response_format="content_and_artifact")
 def search_runbooks(query: str) -> tuple[str, list[Document]]:
     """Search Brightcart's SRE runbooks and incident postmortems.
 
@@ -19,8 +26,7 @@ def search_runbooks(query: str) -> tuple[str, list[Document]]:
         query: The term to search in vector store.
     """
 
-    store = get_vector_store(settings.kb_collection_name, RetrievalMode.HYBRID)
-    results = search(store, query, settings.top_k, settings.fetch_k)
+    results = search(_store(), query, settings.top_k, settings.fetch_k)
     docs = [doc for doc, _ in results]
     text = "\n\n".join(f"[{d.metadata['doc_id']}] {d.page_content}" for d in docs)
     return text, docs

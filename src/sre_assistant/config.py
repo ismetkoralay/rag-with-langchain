@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     llm_base_url: str = "http://localhost:11434/v1"
     llm_api_key: SecretStr = SecretStr("api-key")
 
+    chat_model: str = "qwen3.5:9b"
+
     vector_store_url: str = "http://localhost:6333"
     vector_store_grpc_port: int = 6334
     vector_store_api_key: SecretStr = SecretStr("api-key")

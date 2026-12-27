@@ -7,6 +7,7 @@ from testcontainers.community.qdrant import QdrantContainer
 
 from sre_assistant.config import REPO_ROOT, settings
 from sre_assistant.ingest.index import ingest
+from sre_assistant.retrieval.tools import _store
 
 
 @pytest.fixture(scope="session")
@@ -22,6 +23,7 @@ def test_collection() -> Iterator[str]:
         # .env.test has fake values for these
         mp.setattr(settings, "llm_base_url", os.getenv("TEST_LLM_BASE_URL", "http://localhost:11434/v1"))
         mp.setattr(settings, "embedding_model", "nomic-embed-text:v1.5")
-
+        mp.setattr(settings, "kb_collection_name", "kb_test")
+        _store.cache_clear()
         ingest(REPO_ROOT / "tests/fixtures/kb", "kb_test")
         yield "kb_test"

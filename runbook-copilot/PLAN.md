@@ -14,7 +14,7 @@ The goal is to show agentic RAG, evals and observability end to end, not to solv
 ## Decisions
 | Area | Choice |
 |---|---|
-| Agent pattern | **Tool-calling agent:** `create_agent(model, tools=[search_runbooks], response_format=RunbookAnswer, middleware=[ToolCallLimitMiddleware(tool_name="search_runbooks", run_limit=3)])` |
+| Agent pattern | **Tool-calling agent:** `create_agent(model, tools=[search_runbooks], system_prompt=SYSTEM_PROMPT, response_format=RunbookAnswer, middleware=[ToolCallLimitMiddleware(tool_name="search_runbooks", run_limit=3)])` |
 | Generator LLM | Ollama locally (a model with reliable tool calling, e.g. `gpt-oss:20b`); free-tier cloud as fallback (Groq) |
 | Judge LLM | Different model family from the generator (Gemini free tier or a local Gemma) |
 | Embeddings | `nomic-embed-text:v1.5` via Ollama (native Ollama, not in Docker) |
@@ -44,6 +44,8 @@ flowchart LR
 4. **One collection per chunker** (`knowledge_base` for header + recursive, `kb_semantic` for semantic), with `force_recreate=True` when its chunking changes. Every collection is ingested in hybrid mode (dense + sparse BM25 vectors), so the same collection serves both dense and hybrid search.
 
 **Tool `search_runbooks(query: str)`:** the model writes the query, and the tool calls `search()` from `retrieval/store.py`. The model sees each chunk's `doc_id` (for citations) and text, which already starts with the title and section path. It doesn't see the score, because hybrid scores come from rank and can't signal relevance. The documents are also returned as an artifact for the evals and debugging. The docstring tells the model what the knowledge base contains, because the model reads it to decide when to search.
+
+**System prompt (`agent/prompts.py`):** sets the agent's rules. Always search first; use only facts from the search results; cite every `doc_id` used; search again with different terms if the results are poor; refuse if nothing answers the question. It never contains golden-set questions or answers.
 
 **Structured output `RunbookAnswer`:**
 | Field | Type | Notes |
@@ -116,11 +118,11 @@ Each milestone only uses what earlier ones built.
 - [x] Lab 2: hybrid retrieval (same collection, `sre-eval --mode hybrid`)
 - [ ] Labs 3-4: semantic chunking (dense and hybrid)
 - [ ] Search tool `search_runbooks` + integration tests on the fixture corpus
-- [ ] Agent: `llm.py`, `create_agent` + tool + `RunbookAnswer` + `ToolCallLimitMiddleware` (tried in a lab first)
+- [ ] Agent: `get_chat_model()` in `llm.py`, `create_agent` + tool + system prompt + `RunbookAnswer` + `ToolCallLimitMiddleware` (tried in a lab first)
 - [ ] Tracing: Langfuse + Phoenix (used to debug the agent from here on)
 - [ ] Agent unit tests with a fake tool-calling model
 - [ ] Agent eval (citations, refusals, searches, all-results retrieval); Lab 5
-- [ ] LLM-as-a-judge (`judges.py`) + agreement check against hand scores
+- [ ] LLM-as-a-judge (`judges.py`, `get_judge_model()` in `llm.py`) + agreement check against hand scores
 - [ ] FastAPI `/ask` and `/ask/stream`; per-request JSON logs; tests
 - [ ] Compose (API, Qdrant, Phoenix); GitHub Actions CI (eval-smoke uses the cloud fallback model)
 - [ ] README final: results tables, trace screenshots, limitations

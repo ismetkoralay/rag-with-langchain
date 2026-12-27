@@ -1,4 +1,4 @@
-from langchain_openai import OpenAIEmbeddings
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langchain_qdrant import FastEmbedSparse
 
 from .config import settings
@@ -14,4 +14,13 @@ def get_embeddings() -> OpenAIEmbeddings:
         model=settings.embedding_model,
         api_key=settings.llm_api_key,
         check_embedding_ctx_length=False,
+    )
+
+
+def get_chat_model() -> ChatOpenAI:
+    return ChatOpenAI(
+        base_url=settings.llm_base_url,
+        api_key=settings.llm_api_key,
+        model=settings.chat_model,
+        temperature=0,
     )
