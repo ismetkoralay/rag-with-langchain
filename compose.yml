@@ -10,6 +10,42 @@ services:
       - QDRANT__SERVICE__API_KEY=api-secret
     volumes:
       - qdrant_data:/qdrant/storage
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set it in .env}
+      - POSTGRES_DB=phoenix_db
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d phoenix_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  phoenix:
+    image: arizephoenix/phoenix:version-23.3.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:6006:6006"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:9090:9090"
+    environment:
+      - PHOENIX_SQL_DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/phoenix_db
+      - PHOENIX_DEFAULT_RETENTION_POLICY_DAYS=5
+      - PHOENIX_ENABLE_PROMETHEUS=true
+      - PHOENIX_LOGGING_MODE=structured
+      - PHOENIX_LOG_SQL=true
+      - PHOENIX_ENABLE_AUTH=true
+      - PHOENIX_SECRET=${PHOENIX_SECRET:?set it in .env}
 
 volumes:
   qdrant_data:
+  pg_data:

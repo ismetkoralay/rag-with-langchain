@@ -3,7 +3,7 @@
 An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
 The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
 
-**Status:** Labs 1-4 (retrieval) and Lab 5 (first agent run, 10 questions) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Next: tracing. See README for results.
+**Status:** Labs 1-4 (retrieval) and Lab 5 (first agent run, 10 questions) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix. Next: Langfuse. See README for results.
 
 ## Working agreement
 - **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
@@ -22,7 +22,7 @@ The goal is to show agentic RAG, evals and observability end to end, not to solv
 | Knowledge base | 45 **synthetic** Markdown docs in `knowledge_base/` |
 | Chunking | **Markdown-header + recursive** (800/100), title and section path prepended. The embedding-based `SemanticChunker` was tested in Labs 3-4 and performed about equally but ingested 3.7 times slower (22.0 s vs 6.0 s), so the simpler one was kept |
 | Retrieval | **Hybrid** (dense + BM25); dense was the baseline. `search()` fetches 20 results, sorts ties in a fixed order and keeps the top 5, so results are repeatable. Ingest always stores dense + sparse vectors; the mode is chosen at search time. `TOP_K = 5` everywhere |
-| Observability | **Langfuse Cloud** (Hobby) **and Arize Phoenix** (local Docker), switched with `TRACING=langfuse\|phoenix\|both` |
+| Observability | **Langfuse Cloud** (Hobby) **and Arize Phoenix** (local Docker, with Postgres and login), set up by `setup_tracing()` and switched with `TRACING=langfuse\|phoenix\|both` |
 | API | FastAPI: `POST /ask`, `POST /ask/stream` (SSE), `GET /healthz` |
 | Evals | Plain Python metrics + own judge prompts; results saved to `evals/reports/` and pushed to Langfuse |
 | Infra | Docker Compose; GitHub Actions; pytest markers `unit` / `integration` / `eval` |
@@ -122,11 +122,13 @@ Each milestone only uses what earlier ones built.
 - [x] Labs 3-4: semantic chunking (dense and hybrid)
 - [x] Search tool `search_runbooks` + integration tests on the fixture corpus
 - [x] Agent: `get_chat_model()` in `llm.py`, `create_agent` + tool + system prompt + `RunbookAnswer` + `ToolCallLimitMiddleware` (tried in Lab 5 first)
-- [ ] Tracing: Langfuse + Phoenix (used to debug the agent from here on)
+- [x] Tracing with Phoenix, off by default (used to debug the agent from here on)
+- [ ] Tracing with Langfuse
 - [x] Agent unit tests with a fake tool-calling model
 - [ ] Agent eval (citations, refusals, searches, all-results retrieval) on all 50 questions; Lab 6
 - [ ] LLM-as-a-judge (`judges.py`, `get_judge_model()` in `llm.py`) + agreement check against hand scores
 - [ ] FastAPI `/ask` and `/ask/stream`; per-request JSON logs; tests
+- [ ] Optional: conversation history with a LangGraph Postgres checkpointer (`brightcart` database, one `thread_id` per conversation). `answer_question()` must then read only the current question's messages, and evals must run without history
 - [ ] Compose (API, Qdrant, Phoenix); GitHub Actions CI (eval-smoke uses the cloud fallback model)
 - [ ] README final: results tables, trace screenshots, limitations
 

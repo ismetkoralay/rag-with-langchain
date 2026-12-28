@@ -231,3 +231,5 @@ scratch/
 evals/reports/runs/*
 
 next_steps.txt
+
+.DS_Store

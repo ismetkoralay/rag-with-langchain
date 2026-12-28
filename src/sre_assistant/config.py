@@ -1,6 +1,7 @@
 """Settings read from the environment and `.env`, so no other module has to."""
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,6 +36,10 @@ class Settings(BaseSettings):
     overlap_chunk_size: int = 100
 
     knowledge_base_dir: Path = REPO_ROOT / "knowledge_base"
+
+    tracing: Literal["none", "phoenix"] = "none"
+    phoenix_endpoint: str = "http://localhost:6006/v1/traces"
+    phoenix_api_key: SecretStr = SecretStr("api-key")
 
 
 settings = Settings()
