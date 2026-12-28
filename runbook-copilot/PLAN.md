@@ -3,7 +3,7 @@
 An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
 The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
 
-**Status:** Labs 1-4 (retrieval) and Lab 5 (first agent run, 10 questions) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. Next: the agent evaluation on all 50 questions. See README for results.
+**Status:** Labs 1-4 (retrieval) and Labs 5-6 (agent) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. Next: move the agent evaluation into `run_evals.py`, then the LLM judge. See README for results.
 
 ## Working agreement
 - **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
@@ -95,13 +95,15 @@ Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite
 | 3 | Semantic chunking (dense) | Done: hit@5 0.925, recall@5 0.875, MRR 0.850 |
 | 4 | Semantic chunking (hybrid) | Done: hit@5 0.975, recall@5 0.925, MRR 0.869 |
 | 5 | First agent run on 10 questions | Done: 10 of 10 correct decisions |
-| 6 | Agent: `run_limit` 1 vs 3, on all 50 questions | Shows what the retry loop is worth |
+| 6 | Agent: `run_limit` 1 vs 3, on all 50 questions | Done: decision accuracy 0.88 vs 0.94, recall 0.912 vs 0.975 |
 
 **Known findings to test against:**
 - Process docs (RB-26) lose to topic docs: q024 and q040 miss in hybrid search, but the agent's own queries found them in Lab 5.
 - Multi-doc recall is 0.80 with hybrid search.
 - Dense top scores almost separate out-of-scope from answerable questions; hybrid scores don't.
 - q028: the agent answered only one of two parts, although it found both docs.
+- q014, q020, q033: right doc, wrong section. The agent refused after one search (Lab 6).
+- q036: gave rollback commands for `checkout-api` instead of the order service, but counts as a correct decision (Lab 6).
 
 ## Tests
 - **unit** (no network):
@@ -125,7 +127,8 @@ Each milestone only uses what earlier ones built.
 - [x] Tracing with Phoenix, off by default (used to debug the agent from here on)
 - [x] Tracing with Langfuse, alone or with Phoenix (`TRACING=both` needs Langfuse to have its own `TracerProvider`)
 - [x] Agent unit tests with a fake tool-calling model
-- [ ] Agent eval (citations, refusals, searches, all-results retrieval) on all 50 questions; Lab 6
+- [x] Lab 6: agent eval (citations, refusals, searches, all-results retrieval) on all 50 questions
+- [ ] Agent eval in `src/` (`metrics.py`, `run_evals.py`), reproducing Lab 6
 - [ ] LLM-as-a-judge (`judges.py`, `get_judge_model()` in `llm.py`) + agreement check against hand scores
 - [ ] FastAPI `/ask` and `/ask/stream`; per-request JSON logs; tests
 - [ ] Optional: conversation history with a LangGraph Postgres checkpointer (`brightcart` database, one `thread_id` per conversation). `answer_question()` must then read only the current question's messages, and evals must run without history

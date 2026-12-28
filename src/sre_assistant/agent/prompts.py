@@ -14,3 +14,7 @@ Rules:
 - When you are done, always give your final answer by calling the RunbookAnswer
   tool, also when you refuse. Never reply with plain text.
 """
+
+FORMAT_PROMPT = """Convert your last answer into the required JSON format.
+Don't add new facts. Cite only doc_ids that appear in the search results.
+If your answer says the runbooks don't cover the question, set decision to "refused" and leave citations empty."""

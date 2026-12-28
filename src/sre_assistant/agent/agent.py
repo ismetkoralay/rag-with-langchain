@@ -14,7 +14,7 @@ from sre_assistant.llm import get_chat_model
 from sre_assistant.retrieval.tools import search_runbooks
 
 from .exceptions import AgentException
-from .prompts import SYSTEM_PROMPT
+from .prompts import FORMAT_PROMPT, SYSTEM_PROMPT
 from .schemas import RunbookAnswer
 
 type Agent = CompiledStateGraph[Any, Any, Any, Any]
@@ -32,13 +32,14 @@ def build_agent(model: BaseChatModel | None = None, run_limit: int = 3) -> Agent
 
 async def answer_question(
     agent: Agent, query: str, callbacks: list[BaseCallbackHandler] | None = None
-) -> tuple[RunbookAnswer, list[Any], list[str]]:
+) -> tuple[RunbookAnswer, list[Any], list[str], int]:
     config: RunnableConfig = {"callbacks": callbacks}
     result = await agent.ainvoke({"messages": [HumanMessage(query)]}, config=config)
     answer = result["structured_response"]
     if answer is None:
         formatter = get_chat_model().with_structured_output(RunbookAnswer)
-        answer = await formatter.ainvoke(result["messages"], config=config)
+        messages = [*result["messages"], HumanMessage(FORMAT_PROMPT)]
+        answer = await formatter.ainvoke(messages, config=config)
 
     if not isinstance(answer, RunbookAnswer):
         raise AgentException("Agent returned an invalid response")
@@ -58,4 +59,4 @@ async def answer_question(
         if tc["name"] == "search_runbooks"
     ]
 
-    return answer, queries, found
+    return answer, queries, found, len(searches)

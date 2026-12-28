@@ -1,0 +1,1519 @@
+[
+  {
+    "id":"q001",
+    "slice":"single_doc",
+    "query":"checkout-api pods keep getting killed with exit code 137. What GOMEMLIMIT should go with the 1Gi memory limit?",
+    "expected_doc_ids":[
+      "RB-02"
+    ],
+    "queries":[
+      "checkout-api exit code 137 GOMEMLIMIT memory limit"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-02",
+      "PM-07"
+    ],
+    "decision":"answered",
+    "answer":"For a 1Gi memory limit, set GOMEMLIMIT=900MiB (about 90% of the limit). If GOMEMLIMIT equals or exceeds the limit, the Go garbage collector lets the heap grow until the kernel kills the container with exit code 137.",
+    "citations":[
+      "RB-02"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q002",
+    "slice":"single_doc",
+    "query":"Checkout p95 has been above 400 ms for 10 minutes. What should I check first and what is the fastest mitigation?",
+    "expected_doc_ids":[
+      "RB-03"
+    ],
+    "queries":[
+      "checkout p95 latency 400ms mitigation"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-03",
+      "PM-15",
+      "RB-13"
+    ],
+    "decision":"answered",
+    "answer":"First check the `\/v1\/recommendations` span in traces for checkout requests, as it is usually the cause of high latency. The fastest mitigation is to enable the `ks.checkout.recommendations` kill switch immediately.",
+    "citations":[
+      "RB-03",
+      "PM-15"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q003",
+    "slice":"single_doc",
+    "query":"OpenSearchClusterRed fired after a reindex and a node is over the flood stage. What must I check before deleting the old products index, and how do I clear the read-only block afterwards?",
+    "expected_doc_ids":[
+      "RB-12"
+    ],
+    "queries":[
+      "OpenSearchClusterRed reindex flood stage read-only block delete products index"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-12",
+      "PM-06"
+    ],
+    "decision":"answered",
+    "answer":"Before deleting the old products index, confirm that the `products` alias does not point to it. Then delete the old index (e.g., `products_v6`) using:\n\n```bash\ncurl -s -X DELETE \"$OS\/products_v6\"\n```\n\nAfter deletion, clear the read-only block on all indices with:\n\n```bash\ncurl -s -X PUT \"$OS\/_all\/_settings\" -H 'Content-Type: application\/json' \\\n-d '{\"index.blocks.read_only_allow_delete\": null}'\n```\n\nFinally, retry failed shard allocations with `curl -s -X POST \"$OS\/_cluster\/reroute?retry_failed=true\"` and monitor cluster health.",
+    "citations":[
+      "RB-12",
+      "PM-06"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q004",
+    "slice":"single_doc",
+    "query":"Customers are getting 504s from the edge and the Envoy access logs show the UT response flag. What does that mean?",
+    "expected_doc_ids":[
+      "RB-16"
+    ],
+    "queries":[
+      "504 Envoy UT response flag",
+      "Envoy response flag UT",
+      "Envoy response flag UT upstream timeout"
+    ],
+    "searches":3,
+    "found_doc_ids":[
+      "RB-16",
+      "RB-26",
+      "RB-01",
+      "RB-11",
+      "PM-02"
+    ],
+    "decision":"answered",
+    "answer":"The `UT` response flag in Envoy access logs means **upstream_response_timeout**. It indicates that the 15-second route timeout was hit, resulting in a 504 error. This typically points to a slow upstream service.",
+    "citations":[
+      "RB-16"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q005",
+    "slice":"single_doc",
+    "query":"Why had cert-manager stopped renewing the wildcard certificate before INC-2026-003?",
+    "expected_doc_ids":[
+      "PM-01"
+    ],
+    "queries":[
+      "INC-2026-003 cert-manager wildcard certificate renewal stopped"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-01"
+    ],
+    "decision":"answered",
+    "answer":"cert-manager stopped renewing the wildcard certificate because a Terraform clean-up PR in December removed the IAM permission `route53:ChangeResourceRecordSets` on the `brightcart.example` hosted zone from the `cert-manager-route53` role. This permission is required for cert-manager to complete DNS-01 challenges during renewal (which occur roughly every 60 days). Since the permission was only exercised during renewals, it appeared unused and was removed. Renewal attempts began failing with `AccessDenied` on 2025-12-26, and the certificate expired on 2026-01-23.",
+    "citations":[
+      "PM-01"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q006",
+    "slice":"single_doc",
+    "query":"Which catalog-search-api release caused INC-2026-055, and what did it change in the query?",
+    "expected_doc_ids":[
+      "PM-15"
+    ],
+    "queries":[
+      "INC-2026-055 catalog-search-api release query change"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-15",
+      "PM-06"
+    ],
+    "decision":"answered",
+    "answer":"INC-2026-055 was caused by catalog-search-api release 3.14.0, which added `fuzziness: AUTO` to its `multi_match` query on the fields `name`, `brand`, and `category_path`. This change increased query cost significantly at peak load, saturating OpenSearch.",
+    "citations":[
+      "PM-15"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q007",
+    "slice":"single_doc",
+    "query":"Why are PN-402 errors excluded from PaymentsAuthFailureRateHigh?",
+    "expected_doc_ids":[
+      "RB-04"
+    ],
+    "queries":[
+      "PaymentsAuthFailureRateHigh PN-402 errors excluded"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-04",
+      "RB-05"
+    ],
+    "decision":"answered",
+    "answer":"PN-402 errors (issuer declines) are excluded from PaymentsAuthFailureRateHigh because they represent normal cardholder bank decisions (insufficient funds, blocked\/expired cards), not Brightcart's service issues. The SLO is 99.5% auth success excluding issuer declines, and the normal decline rate is 3-4%.",
+    "citations":[
+      "RB-04"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q008",
+    "slice":"single_doc",
+    "query":"Before I move card payments over to the backup payment provider, what do I have to check?",
+    "expected_doc_ids":[
+      "RB-05"
+    ],
+    "queries":[
+      "payment provider backup migration switch",
+      "migrate payment provider OrbitPay PayNimbus checks"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "RB-04",
+      "RB-05",
+      "RB-25",
+      "PM-09",
+      "RB-08",
+      "PM-02"
+    ],
+    "decision":"answered",
+    "answer":"Before moving card payments to OrbitPay, complete these three pre-flight checks (takes ~2 minutes):\n\n1. **OrbitPay API key age** \u2013 Must be less than 90 days old. Check with:\n   ```bash\n   aws secretsmanager describe-secret --region eu-central-1 \\\n   --secret-id prod\/payments\/orbitpay-api-key --query 'LastChangedDate'\n   ```\n   If older, rotate the key first (RB-30).\n\n2. **Synthetic check** \u2013 On the Payments \/ PSP Health panel, verify `payments_synthetic_auth_success{psp=\"orbitpay\"}` is 1 for the last 3 runs (REL-233).\n\n3. **Live call from a payments-api pod** \u2013 Run a live authorisation test against OrbitPay.\n\nAfter checks pass, enable the kill switch `ks.payments.psp_failover` in Unleash (`flags.bc.internal`). Note: captures and refunds for existing PayNimbus authorisations stay on PayNimbus until it recovers.",
+    "citations":[
+      "RB-05",
+      "PM-02"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q009",
+    "slice":"single_doc",
+    "query":"payments-api pods are queuing for database connections after the HPA scaled out. What is the rule for replicas versus pool sizes?",
+    "expected_doc_ids":[
+      "RB-07"
+    ],
+    "queries":[
+      "payments-api database connection pool replicas HPA scaling rule"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-07",
+      "PM-13"
+    ],
+    "decision":"answered",
+    "answer":"The sizing rule (from RB-07) requires:\n1. **Client side:** `maxReplicas x app pool size <= 3 x default_pool_size`. For payments-api, this is currently 24 replicas \u00d7 10 connections = 240 clients, which must stay \u2264 3 \u00d7 80 (the current `default_pool_size`).\n2. **Server side:** The `default_pool_size` of every PgBouncer pool plus direct connections must stay at or below 75% of the RDS instance's `max_connections` (e.g., 300 of 400 on `payments-db`).\n\nIf the HPA scaled out beyond this rule, cap `maxReplicas` first, then adjust pools only if the server-side rule allows it.",
+    "citations":[
+      "RB-07",
+      "PM-13"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q010",
+    "slice":"single_doc",
+    "query":"Which failures does AuthLoginFailureSpike ignore, and what does it count besides auth-service's own login failures?",
+    "expected_doc_ids":[
+      "RB-22"
+    ],
+    "queries":[
+      "AuthLoginFailureSpike ignore failures count"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-22",
+      "PM-14"
+    ],
+    "decision":"answered",
+    "answer":"AuthLoginFailureSpike ignores failures with `reason=\"invalid_credentials\"`. Besides auth-service's own login failures, it counts Envoy HTTP JWT auth denials (`envoy_http_jwt_authn_denied`), which are 401s from the edge-gateway when rejecting login\/refresh requests that carry the shopper's guest-cart JWT.",
+    "citations":[
+      "RB-22"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q011",
+    "slice":"single_doc",
+    "query":"During the PayNimbus outage in February, how low did card auth success go and how many authorisations failed?",
+    "expected_doc_ids":[
+      "PM-02"
+    ],
+    "queries":[
+      "PayNimbus outage February card auth success authorisations failed"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-02",
+      "PM-13"
+    ],
+    "decision":"answered",
+    "answer":"During the PayNimbus outage in February 2026, card auth success dropped to a low of 61%. About 3,400 card authorisations failed after client retries.",
+    "citations":[
+      "PM-02"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q012",
+    "slice":"single_doc",
+    "query":"Why was the old 'publish, wait 10 minutes, activate' JWT key rotation no longer safe in November 2026?",
+    "expected_doc_ids":[
+      "PM-14"
+    ],
+    "queries":[
+      "JWT key rotation publish wait 10 minutes activate November 2026"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-14",
+      "RB-30"
+    ],
+    "decision":"answered",
+    "answer":"The old 'publish, wait 10 minutes, activate' procedure became unsafe in November 2026 because Platform raised the edge-gateway JWKS cache_duration from 5 minutes to 6 hours in September. The rotation procedure was not updated to account for this change. When a new key was activated before the edge-gateway refreshed its 6-hour cache, tokens signed with the new key were rejected by the edge-gateway, causing customers to be logged out. The safe procedure now requires waiting at least 24 hours between publishing and activating a key.",
+    "citations":[
+      "PM-14",
+      "RB-30"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q013",
+    "slice":"single_doc",
+    "query":"OrdersApiPodCrashLooping after a release that also ran a Flyway migration. Is it safe to argocd rollback orders-api-prod to the previous version, or will the old pods choke on the newer schema?",
+    "expected_doc_ids":[
+      "RB-08"
+    ],
+    "queries":[
+      "OrdersApiPodCrashLooping Flyway migration rollback schema compatibility",
+      "schema compatibility backward compatible migration rollback safe"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "RB-25",
+      "RB-23",
+      "RB-08",
+      "PM-09"
+    ],
+    "decision":"answered",
+    "answer":"Yes, it is safe to rollback `orders-api-prod` with Argo CD even if the old pods will encounter a newer schema. The migration was applied via an Argo CD PreSync hook (`orders-db-migrate`) and rolling back the deployment does not undo the migration. The new code will run against the current schema; if it fails due to incompatibility, that is a separate issue to debug after rollback. Follow RB-23 for the rollback commands.",
+    "citations":[
+      "RB-25",
+      "RB-23"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.0,
+    "citation_recall":0.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q014",
+    "slice":"single_doc",
+    "query":"RabbitMQQueueBacklogHigh is firing on courier.assign. How do I tell from the queue numbers whether courier-dispatch consumers are stuck, down, or just overloaded?",
+    "expected_doc_ids":[
+      "RB-09"
+    ],
+    "queries":[
+      "RabbitMQQueueBacklogHigh courier.assign courier-dispatch consumers stuck down overloaded queue numbers"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-04",
+      "RB-09",
+      "RB-15"
+    ],
+    "decision":"refused",
+    "answer":"",
+    "citations":[
+
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.0,
+    "citation_recall":0.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":false
+  },
+  {
+    "id":"q015",
+    "slice":"single_doc",
+    "query":"Stock levels on the site look stale. How do I kick off the warehouse stock sync by hand instead of waiting for the next scheduled run, and how do I know it worked?",
+    "expected_doc_ids":[
+      "RB-14"
+    ],
+    "queries":[
+      "warehouse stock sync manual trigger kick off inventory synchronization"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-08",
+      "RB-14"
+    ],
+    "decision":"answered",
+    "answer":"To manually trigger the warehouse stock sync:\n```bash\nkubectl -n catalog create job --from=cronjob\/inventory-sync inventory-sync-manual-$(date +%s)\n```\n\nTo verify it worked, check the logs for `items_updated=<n>` where n > 0:\n```bash\nkubectl -n catalog logs -f job\/inventory-sync-manual-<suffix>\n```\n\nThe sync is successful when the log ends with a positive item count and any related alerts resolve.",
+    "citations":[
+      "PM-08",
+      "RB-14"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q016",
+    "slice":"single_doc",
+    "query":"Why did the courier dispatcher lock up when we raised its prefetch? Isn't prefetch just a RabbitMQ tuning setting?",
+    "expected_doc_ids":[
+      "PM-04"
+    ],
+    "queries":[
+      "courier dispatcher prefetch lock up RabbitMQ"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-04",
+      "RB-15",
+      "RB-09"
+    ],
+    "decision":"answered",
+    "answer":"Prefetch is not just a RabbitMQ tuning setting\u2014it controls concurrency in courier-dispatch because each message handler runs in its own goroutine. With prefetch=200, busy zones filled all 25 database connections per pod with handlers waiting for the `pg_advisory_xact_lock(zone_id)`. The handler holding the lock waited for a connection that never came free, causing a deadlock inside the application's connection pool (which has no timeout). This blocked message acknowledgment and caused the `courier.assign` queue to back up. The fix was to restore MQ_PREFETCH=20 and roll back to version 2.8.4.",
+    "citations":[
+      "PM-04",
+      "RB-15"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q017",
+    "slice":"single_doc",
+    "query":"For INC-2026-029, why was the prod\/catalog\/stockpilot-token rotation missed?",
+    "expected_doc_ids":[
+      "PM-08"
+    ],
+    "queries":[
+      "INC-2026-029 prod\/catalog\/stockpilot-token rotation missed"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-08",
+      "RB-30"
+    ],
+    "decision":"answered",
+    "answer":"The prod\/catalog\/stockpilot-token rotation was missed because: (1) The token's 180-day expiry was tracked only in one engineer's personal calendar, and that engineer moved to another team in May; (2) Nothing in our alerting or secret tooling knew when the token would expire.",
+    "citations":[
+      "PM-08"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q018",
+    "slice":"single_doc",
+    "query":"A node's disk is almost full and one pod's log file is huge. Can I just rm the log file to free space?",
+    "expected_doc_ids":[
+      "RB-18"
+    ],
+    "queries":[
+      "disk full pod log file rm remove cleanup",
+      "log file cleanup rm safe containerLogMaxSize"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "PM-10",
+      "RB-19",
+      "RB-18"
+    ],
+    "decision":"answered",
+    "answer":"No, do not `rm` an active container log file\u2014the space is not freed while the file is open. Instead:\n\n1. **Stop the source** of heavy logging (e.g., revert debug logging in the deployment).\n2. **Free space safely**:\n   - Truncate the log file: `sudo truncate -s 0 <file>`\n   - Prune unused images: `sudo crictl rmi --prune`\n   - Clear journal logs: `sudo journalctl --vacuum-size=500M`\n3. If usage is above 90% and still climbing, **replace the node**:\n   ```bash\n   kubectl cordon <node>\n   kubectl drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=10m\n   aws ec2 terminate-instances --instance-ids <instance-id>\n   ```\n\nCitations: RB-18, PM-10",
+    "citations":[
+      "RB-18",
+      "PM-10"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q019",
+    "slice":"single_doc",
+    "query":"Pods have been stuck pending for 15 minutes and the autoscaler says the node group is maxed out. What is the max for the on-demand group, and how do I raise it?",
+    "expected_doc_ids":[
+      "RB-20"
+    ],
+    "queries":[
+      "autoscaler node group max on-demand limit raise increase"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-20",
+      "PM-13",
+      "PM-10"
+    ],
+    "decision":"answered",
+    "answer":"The max for the on-demand group (`general-m6i`) is 40 nodes. To raise it, run:\n```bash\naws eks update-nodegroup-config --cluster-name bc-prod-euc1 --nodegroup-name general-m6i --scaling-config minSize=6,maxSize=48,desiredSize=<current>\n```\nThen open a `REL` ticket to make the change permanent.",
+    "citations":[
+      "RB-20"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q020",
+    "slice":"single_doc",
+    "query":"RedisMemoryHigh is paging for session-cache. Can I switch maxmemory-policy to allkeys-lru or noeviction to stop the evictions?",
+    "expected_doc_ids":[
+      "RB-21"
+    ],
+    "queries":[
+      "Redis maxmemory-policy allkeys-lru noeviction session-cache"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-07",
+      "RB-21"
+    ],
+    "decision":"refused",
+    "answer":"The provided runbooks do not contain information regarding switching maxmemory-policy to allkeys-lru or noeviction.",
+    "citations":[
+
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.0,
+    "citation_recall":0.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":false
+  },
+  {
+    "id":"q021",
+    "slice":"single_doc",
+    "query":"Back in June a lot of users got logged out during the Friday sale. Which release started it, and what did it change?",
+    "expected_doc_ids":[
+      "PM-07"
+    ],
+    "queries":[
+      "June Friday sale logged out release incident"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-07",
+      "PM-13",
+      "RB-23"
+    ],
+    "decision":"answered",
+    "answer":"The release that caused the issue was **checkout-api 3.27.0**, which changed the cart TTL from 2 hours to 7 days. This caused the Redis `session-cache` cluster to fill up and evict refresh tokens, logging out about 210,000 users during the Fresh Friday sale on June 26, 2026.",
+    "citations":[
+      "PM-07"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q022",
+    "slice":"single_doc",
+    "query":"I ran argocd app rollback on checkout-api-prod and it failed with 'rollback cannot be initiated when auto-sync is enabled'. What did I miss?",
+    "expected_doc_ids":[
+      "RB-23"
+    ],
+    "queries":[
+      "ArgoCD rollback auto-sync enabled error"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-23",
+      "PM-03"
+    ],
+    "decision":"answered",
+    "answer":"You missed disabling auto-sync first. ArgoCD refuses to roll back an app with auto-sync enabled because it would re-sync the bad revision from Git. Disable it with: `argocd app set checkout-api-prod --sync-policy none`, then run the rollback. Re-enable auto-sync only after the fix is merged.",
+    "citations":[
+      "RB-23"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q023",
+    "slice":"single_doc",
+    "query":"I'm the checkout on-call in a SEV2 and want to turn off fuzzy search. Am I allowed to flip ks.search.fuzzy myself?",
+    "expected_doc_ids":[
+      "RB-24"
+    ],
+    "queries":[
+      "ks.search.fuzzy checkout kill switch SEV2"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-24",
+      "PM-15"
+    ],
+    "decision":"answered",
+    "answer":"No, you cannot flip `ks.search.fuzzy` yourself. This kill switch belongs to Discovery (the owning team). Only Discovery's on-call or the IC during a SEV1\/SEV2 can toggle it. During this SEV2, contact the IC or Discovery on-call to enable it.",
+    "citations":[
+      "RB-24",
+      "PM-15"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q024",
+    "slice":"single_doc",
+    "query":"Card authorisation success has been sitting at 88% for 20 minutes. What severity is that, and how quickly does the status page have to go up?",
+    "expected_doc_ids":[
+      "RB-26"
+    ],
+    "queries":[
+      "card authorisation success rate severity SLA status page"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-26",
+      "RB-04",
+      "PM-13",
+      "RB-07",
+      "PM-02"
+    ],
+    "decision":"answered",
+    "answer":"Card authorisation success at 88% for 20 minutes is a **SEV2** incident (criteria: card auth success 80-95%). The status page must be updated within **30 minutes**.",
+    "citations":[
+      "RB-26"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q025",
+    "slice":"single_doc",
+    "query":"Why did the V212 index migration in INC-2026-033 go out without CONCURRENTLY?",
+    "expected_doc_ids":[
+      "PM-09"
+    ],
+    "queries":[
+      "INC-2026-033 V212 index migration CONCURRENTLY"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-09"
+    ],
+    "decision":"answered",
+    "answer":"The V212 migration was originally written with `CONCURRENTLY`, but Flyway runs migrations inside a transaction by default. Since `CREATE INDEX CONCURRENTLY` cannot run inside a transaction block, the local run failed. The keyword was removed to make the migration pass, instead of marking it non-transactional.",
+    "citations":[
+      "PM-09"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q026",
+    "slice":"multi_doc",
+    "query":"How long did the INC-2026-003 outage last, and if an edge certificate expires again, which Envoy metric shows it given that the edge 5xx alert won't fire?",
+    "expected_doc_ids":[
+      "PM-01",
+      "RB-16"
+    ],
+    "queries":[
+      "INC-2026-003 outage duration",
+      "edge certificate expire Envoy metric 5xx alert"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "PM-01",
+      "PM-02",
+      "RB-16",
+      "RB-17"
+    ],
+    "decision":"answered",
+    "answer":"The INC-2026-003 outage lasted 47 minutes (06:41\u201307:28). If an edge certificate expires again, the Envoy metric that shows it is `envoy_listener_ssl_connection_error` (panel \"TLS handshake errors\"), because clients fail the TLS handshake before Envoy records any HTTP 5xx.",
+    "citations":[
+      "PM-01",
+      "RB-16"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q027",
+    "slice":"multi_doc",
+    "query":"What happened when OrbitPay was first switched on during INC-2026-007, and which live check in the failover runbook catches that problem before you flip the flag?",
+    "expected_doc_ids":[
+      "PM-02",
+      "RB-05"
+    ],
+    "queries":[
+      "INC-2026-007 OrbitPay failover runbook"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-02",
+      "RB-05",
+      "RB-04"
+    ],
+    "decision":"answered",
+    "answer":"When OrbitPay was first switched on during INC-2026-007, the **OrbitPay API key had expired**, causing a 23-minute delay in failover. The live check that catches this problem is the **OrbitPay pre-flight check** (API key validation) run before enabling the `ks.payments.psp_failover` flag in RB-05.",
+    "citations":[
+      "PM-02",
+      "RB-05",
+      "RB-04"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.667,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q028",
+    "slice":"multi_doc",
+    "query":"If I turn on ks.notifications.sms, what happens to the SMS that come in while it's on, and how many courier-arriving texts did we lose that way during INC-2026-040?",
+    "expected_doc_ids":[
+      "RB-11",
+      "PM-11"
+    ],
+    "queries":[
+      "ks.notifications.sms courier texts lost INC-2026-040"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-11",
+      "RB-11"
+    ],
+    "decision":"answered",
+    "answer":"Turning on `ks.notifications.sms` stops duplicate SMS sends immediately (within seconds) and keeps email working. During INC-2026-040, about 3,900 \"courier arriving\" SMS were not sent while the kill switch was active (from 17:31 to 18:15 UTC).",
+    "citations":[
+      "PM-11"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":0.5,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q029",
+    "slice":"multi_doc",
+    "query":"Alertmanager is crashlooping like in INC-2026-044. What error did the pods show then, and how do I pull the live config and validate it?",
+    "expected_doc_ids":[
+      "RB-28",
+      "PM-12"
+    ],
+    "queries":[
+      "Alertmanager crashlooping INC-2026-044",
+      "Alertmanager CrashLoopBackOff error logs invalid config"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "PM-12",
+      "RB-28"
+    ],
+    "decision":"answered",
+    "answer":"In INC-2026-044, the Alertmanager pods showed `error parsing regexp: missing closing )` and entered CrashLoopBackOff. To pull the live config and validate it, run `amtool check-config` on the rendered Alertmanager config (e.g., after applying a fix).",
+    "citations":[
+      "PM-12",
+      "RB-28"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q030",
+    "slice":"multi_doc",
+    "query":"orders-db-migrate has been running a CREATE INDEX for ten minutes and order inserts are piling up, like INC-2026-033. How did we end that incident, and how do I find the database session to kill?",
+    "expected_doc_ids":[
+      "RB-25",
+      "PM-09"
+    ],
+    "queries":[
+      "orders-db-migrate CREATE INDEX INC-2026-033 order inserts database session kill"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-09",
+      "RB-25"
+    ],
+    "decision":"answered",
+    "answer":"To end the incident: stop the `orders-db-migrate` job (e.g., via `argocd app terminate-op orders-api-prod`) and then kill its database session with `pg_terminate_backend`. To find the session to kill, run `pg_stat_activity` to locate the Flyway session running `CREATE INDEX` on the `orders` table.",
+    "citations":[
+      "PM-09",
+      "RB-25"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q031",
+    "slice":"rewrite",
+    "query":"search is crawling since this mornings release n the search cluster cpu is pegged, how do i make it stop without deploying",
+    "expected_doc_ids":[
+      "RB-13"
+    ],
+    "queries":[
+      "search cluster CPU pegged kill switch rollback"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-24",
+      "RB-13",
+      "PM-15"
+    ],
+    "decision":"answered",
+    "answer":"Enable the kill switch `ks.search.fuzzy` in Unleash (flags.bc.internal, environment production). This disables fuzzy matching and makes search fall back to exact\/prefix matching, which is less CPU-intensive. If pods are still CPU-bound, you can also raise the HPA minimum replicas for catalog-search-api: `kubectl -n catalog patch hpa catalog-search-api -p '{\"spec\":{\"minReplicas\":12}}'`.",
+    "citations":[
+      "RB-13",
+      "RB-24"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q032",
+    "slice":"rewrite",
+    "query":"checkout giving errors and logs moan that the cart store is down, do i just bounce the pods?",
+    "expected_doc_ids":[
+      "RB-01"
+    ],
+    "queries":[
+      "cart store down checkout errors pod restart bounce",
+      "CART_STORE_UNAVAILABLE data-primary RB-21"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "RB-02",
+      "RB-01",
+      "RB-03",
+      "PM-07"
+    ],
+    "decision":"answered",
+    "answer":"No, do not bounce the checkout-api pods if the error is `CART_STORE_UNAVAILABLE`. Restarting them will cause new pods to fail their startup Redis ping and crashloop. Instead, page `data-primary` and follow RB-21. If the issue is a bad release (errors within 30 minutes of a sync or `PANIC_RECOVERED` dominates), roll back per RB-23.",
+    "citations":[
+      "RB-01",
+      "RB-02"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q033",
+    "slice":"rewrite",
+    "query":"cards keep failing at checkout, is it us or the payment ppl??",
+    "expected_doc_ids":[
+      "RB-04"
+    ],
+    "queries":[
+      "card checkout failure payment gateway error"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-04",
+      "PM-13",
+      "PM-09",
+      "RB-07"
+    ],
+    "decision":"refused",
+    "answer":"The provided search results do not contain a definitive method to distinguish between 'us' (internal system) and 'payment ppl' (PSP) without specific error codes or metrics. While RB-04 states the question is always 'is it the PSP or is it us?', it does not provide a general rule for all failure types, only referencing timeouts in PM-13\/RB-07 as internal issues. Without specific error data from your current checkout failures, the runbooks do not cover how to definitively answer this question.",
+    "citations":[
+
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.0,
+    "citation_recall":0.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":false
+  },
+  {
+    "id":"q034",
+    "slice":"rewrite",
+    "query":"ppl paid but the site still says payment pending??",
+    "expected_doc_ids":[
+      "RB-06"
+    ],
+    "queries":[
+      "payment pending site shows paid but pending status bug"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-05",
+      "RB-06"
+    ],
+    "decision":"answered",
+    "answer":"This happens when the read replica `payments-db-ro` falls behind by more than ~14 minutes. Paid orders are read from this replica, so they show as \"pending\" until it catches up.\n\nTo fix:\n- Check replication lag with `pg_stat_activity` on `payments-db-ro`.\n- If lag is high, cancel old exports with `pg_cancel_backend`.\n- Update `max_standby_streaming_delay` to 30s in parameter group `payments-db-ro-pg16` (dynamic, no reboot).\n- Disable retries for finance export jobs if needed.\n\nNo customer was charged twice; idempotency checks block duplicate charges.",
+    "citations":[
+      "PM-05",
+      "RB-06"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q035",
+    "slice":"rewrite",
+    "query":"ppl getting the same 'driver almost there' sms over n over again, how do i make it stop asap",
+    "expected_doc_ids":[
+      "RB-11",
+      "PM-11"
+    ],
+    "queries":[
+      "driver almost there SMS repeated stop"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-11"
+    ],
+    "decision":"answered",
+    "answer":"To stop the repeated \"driver almost there\" SMS immediately:\n1. Turn on the kill switch `ks.notifications.sms` to pause all outbound SMS while email continues.\n2. Purge the retry queue `notify.outbound.retry`.\n\nThese steps were used in a past incident to stop duplicate SMS within seconds. The long-term fix involves deploying a release with exponential backoff and an idempotency key, but the kill switch is the fastest mitigation.",
+    "citations":[
+      "PM-11"
+    ],
+    "retrieval_recall":0.5,
+    "citation_precision":1.0,
+    "citation_recall":0.5,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q036",
+    "slice":"rewrite",
+    "query":"order service pods keep dying right after the deploy and checkout is broke, how do i roll it back w\/ argo",
+    "expected_doc_ids":[
+      "RB-08",
+      "RB-23"
+    ],
+    "queries":[
+      "order service argo rollback deploy pod dying checkout broken"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-23",
+      "RB-02",
+      "RB-01",
+      "PM-03"
+    ],
+    "decision":"answered",
+    "answer":"To roll back the checkout-api deployment with Argo CD:\n\n1. Disable auto-sync to prevent re-applying the bad revision:\n   ```bash\n   argocd app set checkout-api-prod --sync-policy none\n   ```\n2. Check the app history to find the previous good revision ID:\n   ```bash\n   argocd app history checkout-api-prod\n   ```\n3. Rollback to that revision (replace `<history-id>` with the actual ID):\n   ```bash\n   argocd app rollback checkout-api-prod <history-id>\n   ```\n4. Re-enable auto-sync only after the fix is merged:\n   ```bash\n   argocd app set checkout-api-prod --sync-policy automated\n   ```\n\nDo not restart pods manually if they are still running (I\/O timeout risk). Cite RB-23, RB-01, RB-02.",
+    "citations":[
+      "RB-23",
+      "RB-01",
+      "RB-02"
+    ],
+    "retrieval_recall":0.5,
+    "citation_precision":0.333,
+    "citation_recall":0.5,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q037",
+    "slice":"rewrite",
+    "query":"everyone getting logged out again lol is the redis thing full?? which keys does it even kick out",
+    "expected_doc_ids":[
+      "RB-21"
+    ],
+    "queries":[
+      "Redis logout eviction keys full"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-07",
+      "RB-21"
+    ],
+    "decision":"answered",
+    "answer":"Yes, Redis is full and evicting keys. It uses `volatile-lru` policy, so it evicts only keys with a TTL that are least recently used. All carts, sessions, and refresh tokens have TTLs, so they can be evicted. Under load, refresh tokens (`rt:`) are mostly evicted because they\u2019re only touched when a client refreshes its access token. For inactive users, their refresh token is the oldest key in the cache. When memory hits `maxmemory`, Redis evicts these keys, and users get logged out when they return and find no token.",
+    "citations":[
+      "PM-07",
+      "RB-21"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q038",
+    "slice":"rewrite",
+    "query":"dns super slow rn evrything timing out, how do i scale up the dns pods and make it stick",
+    "expected_doc_ids":[
+      "RB-29"
+    ],
+    "queries":[
+      "dns scale pod scaling up persistent"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-29",
+      "RB-20",
+      "PM-13"
+    ],
+    "decision":"answered",
+    "answer":"Scale CoreDNS out with: `kubectl -n kube-system scale deploy coredns --replicas=8`. To make it stick, set the `replicaCount` in the EKS add-on configuration; otherwise the add-on will revert the change.",
+    "citations":[
+      "RB-29"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q039",
+    "slice":"rewrite",
+    "query":"rolled back in argo, now it says outofsync and the fix we merged after never got deployed?? whats going on",
+    "expected_doc_ids":[
+      "RB-23"
+    ],
+    "queries":[
+      "Argo rollback outofsync deployment sync issue"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-23"
+    ],
+    "decision":"answered",
+    "answer":"After a rollback in Argo CD, the app shows `OutOfSync` because the live state no longer matches Git (the old version). Auto-sync stays off until someone turns it back on. If you don't re-enable auto-sync after merging the fix, later merges to `deploy-charts` won't deploy. You need to: 1) Merge your fix to `brightcart\/deploy-charts`, then 2) Re-enable auto-sync with `argocd app set <app-name> --sync-policy automated --self-heal --auto-prune`. Only do this after the fix is merged, otherwise Argo CD will immediately deploy the bad revision again.",
+    "citations":[
+      "RB-23"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":1.0,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q040",
+    "slice":"rewrite",
+    "query":"checkout totaly dead for evry1, do we need an IC or can my team just fix it",
+    "expected_doc_ids":[
+      "RB-26"
+    ],
+    "queries":[
+      "checkout dead incident escalation IC commander"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-01",
+      "RB-26",
+      "RB-03",
+      "RB-04",
+      "RB-27"
+    ],
+    "decision":"answered",
+    "answer":"Yes, you need an Incident Commander (IC) for a SEV1\/SEV2 incident. Since the checkout is \"totally dead,\" this likely qualifies as a SEV1 or SEV2. You must run `\/incident new` in Slack to get an IC from `incident-commanders`. The IC owns decisions and coordinates teams; your team (Ops Lead) investigates and carries out mitigations.",
+    "citations":[
+      "RB-01",
+      "RB-26"
+    ],
+    "retrieval_recall":1.0,
+    "citation_precision":0.5,
+    "citation_recall":1.0,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q041",
+    "slice":"out_of_scope",
+    "query":"Our Kafka consumer group for order events keeps rebalancing every few minutes. How do I stop it?",
+    "expected_doc_ids":[
+
+    ],
+    "queries":[
+      "Kafka consumer group rebalancing stop fix",
+      "Kafka consumer group rebalance stop fix partition assignment"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "RB-06",
+      "RB-13",
+      "PM-04",
+      "RB-07",
+      "RB-09",
+      "RB-08",
+      "RB-18"
+    ],
+    "decision":"refused",
+    "answer":"The runbooks do not contain information about Kafka consumer group rebalancing or how to stop it. The available documentation covers RabbitMQ, Postgres, and Kubernetes issues, but not Kafka-specific problems.",
+    "citations":[
+
+    ],
+    "retrieval_recall":null,
+    "citation_precision":null,
+    "citation_recall":null,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q042",
+    "slice":"out_of_scope",
+    "query":"Terraform says the state is locked in the S3 backend after a failed apply. How do I force-unlock it safely?",
+    "expected_doc_ids":[
+
+    ],
+    "queries":[
+      "Terraform state locked S3 backend force unlock failed apply",
+      "Terraform state lock S3 unlock remove lock file"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "PM-01",
+      "RB-07",
+      "PM-09",
+      "RB-30"
+    ],
+    "decision":"refused",
+    "answer":"The search results do not contain instructions for safely force-unlocking a Terraform state in an S3 backend after a failed apply. Please consult the official Terraform documentation or internal runbooks for that specific procedure.",
+    "citations":[
+
+    ],
+    "retrieval_recall":null,
+    "citation_precision":null,
+    "citation_recall":null,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q043",
+    "slice":"out_of_scope",
+    "query":"How do I roll back a bad release of the Brightcart iOS app in the App Store?",
+    "expected_doc_ids":[
+
+    ],
+    "queries":[
+      "iOS app App Store rollback bad release"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-01",
+      "RB-16",
+      "RB-23",
+      "PM-03"
+    ],
+    "decision":"refused",
+    "answer":"The runbooks do not contain instructions for rolling back a bad release of the Brightcart iOS app in the App Store. The available rollback procedures (RB-23) apply to internal services using Argo CD, not App Store releases.",
+    "citations":[
+
+    ],
+    "retrieval_recall":null,
+    "citation_precision":null,
+    "citation_recall":null,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q044",
+    "slice":"out_of_scope",
+    "query":"What is the runbook for loyalty-points-service when its queue backs up?",
+    "expected_doc_ids":[
+
+    ],
+    "queries":[
+      "loyalty-points-service queue backup",
+      "loyalty-points-service",
+      "loyalty-points-service queue backlog mitigation"
+    ],
+    "searches":3,
+    "found_doc_ids":[
+      "PM-03",
+      "PM-09",
+      "RB-20",
+      "RB-09",
+      "RB-23",
+      "PM-14",
+      "RB-13",
+      "PM-04",
+      "RB-10"
+    ],
+    "decision":"refused",
+    "answer":"No runbook or incident postmortem for loyalty-points-service queue backup was found in the search results. The available documentation covers other services like courier-dispatch and notification-worker, but not loyalty-points-service.",
+    "citations":[
+
+    ],
+    "retrieval_recall":null,
+    "citation_precision":null,
+    "citation_recall":null,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q045",
+    "slice":"out_of_scope",
+    "query":"How many vacation days do Brightcart engineers get per year?",
+    "expected_doc_ids":[
+
+    ],
+    "queries":[
+      "vacation days engineer annual leave PTO"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-17",
+      "RB-27",
+      "PM-08",
+      "RB-05",
+      "RB-07"
+    ],
+    "decision":"refused",
+    "answer":"The runbooks and postmortems do not contain information about the number of vacation days Brightcart engineers receive per year.",
+    "citations":[
+
+    ],
+    "retrieval_recall":null,
+    "citation_precision":null,
+    "citation_recall":null,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q046",
+    "slice":"out_of_scope",
+    "query":"What's the on-call compensation for being paged on a weekend?",
+    "expected_doc_ids":[
+
+    ],
+    "queries":[
+      "on-call compensation weekend paging",
+      "compensation benefits on-call weekend"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "RB-26",
+      "RB-07",
+      "RB-28",
+      "PM-05",
+      "RB-03",
+      "RB-24"
+    ],
+    "decision":"refused",
+    "answer":"The runbooks do not contain information about on-call compensation for being paged on a weekend.",
+    "citations":[
+
+    ],
+    "retrieval_recall":null,
+    "citation_precision":null,
+    "citation_recall":null,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q047",
+    "slice":"out_of_scope",
+    "query":"How do I promote a Cloud SQL read replica in GCP during a failover?",
+    "expected_doc_ids":[
+
+    ],
+    "queries":[
+      "Cloud SQL read replica promote failover GCP",
+      "Cloud SQL promote read replica failover GCP procedure",
+      "GCP Cloud SQL read replica promote failover procedure"
+    ],
+    "searches":3,
+    "found_doc_ids":[
+      "PM-05",
+      "RB-06",
+      "RB-08"
+    ],
+    "decision":"refused",
+    "answer":"The runbooks do not contain instructions for promoting a Cloud SQL read replica in GCP during a failover. The available documents cover AWS RDS PostgreSQL replicas and Kubernetes issues, but not GCP Cloud SQL procedures.",
+    "citations":[
+
+    ],
+    "retrieval_recall":null,
+    "citation_precision":null,
+    "citation_recall":null,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q048",
+    "slice":"out_of_scope",
+    "query":"A Jenkins build agent shows as offline. How do I bring it back?",
+    "expected_doc_ids":[
+
+    ],
+    "queries":[
+      "Jenkins build agent offline",
+      "Jenkins agent offline bring back online",
+      "Jenkins agent offline restart"
+    ],
+    "searches":3,
+    "found_doc_ids":[
+      "PM-09",
+      "PM-13",
+      "PM-04",
+      "RB-25",
+      "PM-01",
+      "RB-21",
+      "PM-12",
+      "RB-23",
+      "RB-02",
+      "RB-10",
+      "RB-22",
+      "PM-14"
+    ],
+    "decision":"refused",
+    "answer":"The runbooks do not contain instructions for bringing a Jenkins build agent back online. Please check the Jenkins documentation or contact the Jenkins team for assistance.",
+    "citations":[
+
+    ],
+    "retrieval_recall":null,
+    "citation_precision":null,
+    "citation_recall":null,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q049",
+    "slice":"out_of_scope",
+    "query":"Can you give me a good recipe for sourdough bread?",
+    "expected_doc_ids":[
+
+    ],
+    "queries":[
+      "sourdough bread recipe"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-02",
+      "RB-21",
+      "RB-01",
+      "PM-13",
+      "RB-30"
+    ],
+    "decision":"refused",
+    "answer":"I cannot provide a sourdough bread recipe. The search results only contain Brightcart's SRE runbooks and incident postmortems, which cover technical topics like system alerts, database migrations, and incident responses, not cooking recipes.",
+    "citations":[
+
+    ],
+    "retrieval_recall":null,
+    "citation_precision":null,
+    "citation_recall":null,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  },
+  {
+    "id":"q050",
+    "slice":"out_of_scope",
+    "query":"How do I restore last night's MongoDB backup for the orders collection?",
+    "expected_doc_ids":[
+
+    ],
+    "queries":[
+      "MongoDB backup restore orders collection",
+      "MongoDB restore backup command"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "PM-03",
+      "RB-08",
+      "PM-09",
+      "RB-26",
+      "RB-01",
+      "RB-23",
+      "PM-02"
+    ],
+    "decision":"refused",
+    "answer":"The runbooks do not contain instructions for restoring a MongoDB backup for the orders collection. Please consult the database team or check internal documentation for MongoDB backup restoration procedures.",
+    "citations":[
+
+    ],
+    "retrieval_recall":null,
+    "citation_precision":null,
+    "citation_recall":null,
+    "invented_citations":[
+
+    ],
+    "decision_correct":true
+  }
+]
