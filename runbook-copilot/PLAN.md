@@ -3,7 +3,7 @@
 An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
 The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
 
-**Status:** Labs 1-4 (retrieval) and Lab 5 (first agent run, 10 questions) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix. Next: Langfuse. See README for results.
+**Status:** Labs 1-4 (retrieval) and Lab 5 (first agent run, 10 questions) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. Next: the agent evaluation on all 50 questions. See README for results.
 
 ## Working agreement
 - **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
@@ -123,7 +123,7 @@ Each milestone only uses what earlier ones built.
 - [x] Search tool `search_runbooks` + integration tests on the fixture corpus
 - [x] Agent: `get_chat_model()` in `llm.py`, `create_agent` + tool + system prompt + `RunbookAnswer` + `ToolCallLimitMiddleware` (tried in Lab 5 first)
 - [x] Tracing with Phoenix, off by default (used to debug the agent from here on)
-- [ ] Tracing with Langfuse
+- [x] Tracing with Langfuse, alone or with Phoenix (`TRACING=both` needs Langfuse to have its own `TracerProvider`)
 - [x] Agent unit tests with a fake tool-calling model
 - [ ] Agent eval (citations, refusals, searches, all-results retrieval) on all 50 questions; Lab 6
 - [ ] LLM-as-a-judge (`judges.py`, `get_judge_model()` in `llm.py`) + agreement check against hand scores

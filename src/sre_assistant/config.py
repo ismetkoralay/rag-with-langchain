@@ -37,9 +37,13 @@ class Settings(BaseSettings):
 
     knowledge_base_dir: Path = REPO_ROOT / "knowledge_base"
 
-    tracing: Literal["none", "phoenix"] = "none"
+    tracing: Literal["none", "phoenix", "langfuse", "both"] = "none"
     phoenix_endpoint: str = "http://localhost:6006/v1/traces"
     phoenix_api_key: SecretStr = SecretStr("api-key")
+
+    langfuse_public_key: SecretStr = SecretStr("langfuse-public-key")
+    langfuse_secret_key: SecretStr = SecretStr("langfuse-secret-key")
+    langfuse_base_url: str = "https://cloud.langfuse.com"
 
 
 settings = Settings()

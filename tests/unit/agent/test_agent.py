@@ -5,6 +5,7 @@ import pytest
 from langchain_core.documents import Document
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
+from langchain_core.runnables import RunnableConfig
 
 from sre_assistant.agent.agent import answer_question, build_agent
 from sre_assistant.agent.exceptions import AgentException
@@ -42,7 +43,7 @@ class FakeFormatterModel:
     def with_structured_output(self, schema: Any, **kwargs: Any) -> FakeFormatterModel:  # noqa: ANN401
         return self
 
-    async def ainvoke(self, messages: Any) -> RunbookAnswer:  # noqa: ANN401
+    async def ainvoke(self, messages: Any, config: RunnableConfig) -> RunbookAnswer:  # noqa: ANN401
         self.calls.append(messages)
         return self.answer
 

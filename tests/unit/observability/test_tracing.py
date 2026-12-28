@@ -16,8 +16,9 @@ def register(monkeypatch: pytest.MonkeyPatch) -> Mock:
 @pytest.mark.unit
 def test_tracing_off(register: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "tracing", "none")
-    setup_tracing()
+    callbacks = setup_tracing()
     register.assert_not_called()
+    assert callbacks == []
 
 
 @pytest.mark.unit
@@ -27,3 +28,16 @@ def test_tracing_phoenix(register: Mock, monkeypatch: pytest.MonkeyPatch) -> Non
     register.assert_called_once()
     assert register.call_args.kwargs["endpoint"] == settings.phoenix_endpoint
     assert register.call_args.kwargs["batch"] is True
+
+
+@pytest.mark.unit
+def test_tracing_langfuse(register: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
+    client, handler = Mock(), Mock()
+    monkeypatch.setattr("sre_assistant.observability.tracing.Langfuse", client)
+    monkeypatch.setattr("sre_assistant.observability.tracing.CallbackHandler", handler)
+    monkeypatch.setattr(settings, "tracing", "langfuse")
+
+    assert setup_tracing() == [handler.return_value]
+    assert client.call_args.kwargs["base_url"] == settings.langfuse_base_url
+    register.assert_not_called()
+    assert "tracer_provider" in client.call_args.kwargs
