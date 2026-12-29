@@ -1,0 +1,245 @@
+[
+  {
+    "id":"q002",
+    "slice":"single_doc",
+    "query":"Checkout p95 has been above 400 ms for 10 minutes. What should I check first and what is the fastest mitigation?",
+    "expected_doc_ids":[
+      "RB-03"
+    ],
+    "queries":[
+      "checkout p95 latency 400ms mitigation"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-03",
+      "PM-15",
+      "RB-13"
+    ],
+    "faithfulness":0,
+    "faithfulness_reason":"The context states that the first check is the recommendations call, but it does not state that it is 'usually' the cause of high latency; rather, it says checkout-api is rarely slow on its own and is usually waiting on one of four dependencies (payments-api, orders-api, Redis session-cache, or the recommendations call). The answer also claims the kill switch is the 'fastest' mitigation, which is not supported by the text.",
+    "correctness":4,
+    "correctness_reason":"The answer correctly identifies the first check (recommendations) and the fastest mitigation (the kill switch). However, it misses the specific detail about checking the 'catalog-search-api' and the 'SearchLatencyHigh' flag, which are part of the reference answer.",
+    "relevance":5,
+    "relevance_reason":"The answer directly addresses both parts of the question (what to check first and the fastest mitigation) using the provided context without any unnecessary padding."
+  },
+  {
+    "id":"q008",
+    "slice":"single_doc",
+    "query":"Before I move card payments over to the backup payment provider, what do I have to check?",
+    "expected_doc_ids":[
+      "RB-05"
+    ],
+    "queries":[
+      "payment provider backup migration switch",
+      "migrate payment provider OrbitPay PayNimbus checks"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "RB-04",
+      "RB-05",
+      "RB-25",
+      "PM-09",
+      "RB-08",
+      "PM-02"
+    ],
+    "faithfulness":1,
+    "faithfulness_reason":"The answer is supported by the context. The pre-flight checks (key age, synthetic check, and live call), the specific commands\/metrics, the time estimate, the kill switch name\/location, and the behavior of captures\/refunds are all explicitly mentioned in the provided runbooks and incident reports.",
+    "correctness":4,
+    "correctness_reason":"The answer contains all key facts from the reference: the OrbitPay API key age (must be less than 90 days\/rotate if older), the synthetic check (must be 1 for the last 3 runs), and the live call from a payments-api pod. It also includes extra information about the kill switch and PayNimbus which is not in the reference but does not contradict it.",
+    "relevance":5,
+    "relevance_reason":"The answer directly addresses the question by listing the three specific pre-flight checks required before moving card payments to the backup provider (OrbitPay)."
+  },
+  {
+    "id":"q013",
+    "slice":"single_doc",
+    "query":"OrdersApiPodCrashLooping after a release that also ran a Flyway migration. Is it safe to argocd rollback orders-api-prod to the previous version, or will the old pods choke on the newer schema?",
+    "expected_doc_ids":[
+      "RB-08"
+    ],
+    "queries":[
+      "OrdersApiPodCrashLooping Flyway migration rollback schema compatibility",
+      "schema compatibility backward compatible migration rollback safe"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "RB-25",
+      "RB-23",
+      "RB-08",
+      "PM-09"
+    ],
+    "faithfulness":0,
+    "faithfulness_reason":"The context states that 'Rolling back over an already applied migration is safe' because the `orders-db-migrate` job runs with `FLYWAY_IGNORE_MIGRATION_PATTERNS=*:future`. However, the answer claims that 'The new code will run against the current schema; if it fails due to incompatibility, that is a separate issue to debug after rollback.' The context does not mention that the new code will run against the current schema or that incompatibility is a separate issue to debug after rollback; it only specifies that rolling back does not undo the migration and that the rollback is safe.",
+    "correctness":3,
+    "correctness_reason":"The answer correctly identifies that it is safe to rollback, but it fails to include the specific technical reason provided in the reference (the `FLYWAY_IGNORE_MIGRATION_PATTERNS=*:future` flag). It also omits the specific required steps (disabling auto-sync and the specific rollback command) mentioned in the reference.",
+    "relevance":5,
+    "relevance_reason":"The answer directly addresses the question about whether it is safe to rollback the deployment given the Flyway migration, providing a clear 'Yes' and explaining the context of the PreSync hook and the consequences of the schema mismatch."
+  },
+  {
+    "id":"q018",
+    "slice":"single_doc",
+    "query":"A node's disk is almost full and one pod's log file is huge. Can I just rm the log file to free space?",
+    "expected_doc_ids":[
+      "RB-18"
+    ],
+    "queries":[
+      "disk full pod log file rm remove cleanup",
+      "log file cleanup rm safe containerLogMaxSize"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "PM-10",
+      "RB-19",
+      "RB-18"
+    ],
+    "faithfulness":1,
+    "faithfulness_reason":"The answer is fully supported by the context. The instructions for stopping the source, truncating the log file, pruning images, vacuuming journal logs, and the specific commands for replacing a node (including the 90% threshold) are all present in the RB-18 section of the context.",
+    "correctness":4,
+    "correctness_reason":"The answer contains all key facts from the reference (do not use rm because space isn't freed while open, use truncate) and adds extra information (stopping source, pruning images, clearing journal logs, and replacing the node) which are harmless extras. It does not contradict the reference.",
+    "relevance":5,
+    "relevance_reason":"The answer directly addresses the question by explaining why `rm` is not the correct action and providing the correct alternatives (truncating, pruning, and draining) to free space."
+  },
+  {
+    "id":"q026",
+    "slice":"multi_doc",
+    "query":"How long did the INC-2026-003 outage last, and if an edge certificate expires again, which Envoy metric shows it given that the edge 5xx alert won't fire?",
+    "expected_doc_ids":[
+      "PM-01",
+      "RB-16"
+    ],
+    "queries":[
+      "INC-2026-003 outage duration",
+      "edge certificate expire Envoy metric 5xx alert"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "PM-01",
+      "PM-02",
+      "RB-16",
+      "RB-17"
+    ],
+    "faithfulness":1,
+    "faithfulness_reason":"The answer is fully supported by the context. The duration (47 minutes, 06:41-07:28) is found in the Impact section of INC-2026-003. The explanation regarding the Envoy metric (`envoy_listener_ssl_connection_error` and the 'TLS handshake errors' panel) and the behavior of clients failing the handshake before a 5xx is recorded is found in the Diagnosis section of RB-16.",
+    "correctness":5,
+    "correctness_reason":"The answer correctly identifies the duration of the outage (47 minutes, 06:41\u201307:28) and the specific Envoy metric (`envoy_listener_ssl_connection_error`) and panel name (\"TLS handshake errors\"). It also correctly explains why the 5xx alert won't fire (clients fail the handshake before Envoy records a 5xx). The reference answer also mentions a 'drop in request rate', which is not in the provided answer, but the answer contains all key facts from the reference.",
+    "relevance":5,
+    "relevance_reason":"The answer directly addresses both parts of the question: it specifies the duration of the outage (47 minutes) and identifies the specific Envoy metric (`envoy_listener_ssl_connection_error`) used to detect certificate expiration when 5xx alerts fail to fire."
+  },
+  {
+    "id":"q028",
+    "slice":"multi_doc",
+    "query":"If I turn on ks.notifications.sms, what happens to the SMS that come in while it's on, and how many courier-arriving texts did we lose that way during INC-2026-040?",
+    "expected_doc_ids":[
+      "RB-11",
+      "PM-11"
+    ],
+    "queries":[
+      "ks.notifications.sms courier texts lost INC-2026-040"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-11",
+      "RB-11"
+    ],
+    "faithfulness":1,
+    "faithfulness_reason":"The answer is fully supported by the context. The context states that `ks.notifications.sms` stopped duplicates within seconds and kept email working. It also specifies that about 3,900 'courier arriving' SMS were not sent while the kill switch was on (17:31 to 18:15).",
+    "correctness":3,
+    "correctness_reason":"The answer correctly identifies that email continues to work and that approximately 3,900 'courier arriving' SMS were not sent during INC-2026-040. However, it incorrectly states that the switch 'stops duplicate SMS sends immediately', whereas the reference states that the worker 'acknowledges SMS jobs and logs them as sms_suppressed reason=killswitch'.",
+    "relevance":5,
+    "relevance_reason":"The answer directly addresses both parts of the question: what happens to the SMS (stops duplicate sends while keeping email working) and the specific number of courier-arriving texts lost during the incident (about 3,900)."
+  },
+  {
+    "id":"q031",
+    "slice":"rewrite",
+    "query":"search is crawling since this mornings release n the search cluster cpu is pegged, how do i make it stop without deploying",
+    "expected_doc_ids":[
+      "RB-13"
+    ],
+    "queries":[
+      "search cluster CPU pegged kill switch rollback"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-24",
+      "RB-13",
+      "PM-15"
+    ],
+    "faithfulness":0,
+    "faithfulness_reason":"The context does not state that fuzzy matching is 'less CPU-intensive'. It only states that fuzzy matching is 'expensive' and that the kill switch 'disables fuzzy matching'.",
+    "correctness":3,
+    "correctness_reason":"The answer contains the correct action for the fuzzy matching kill switch (ks.search.fuzzy in Unleash) and the fallback behavior. However, it includes an extra instruction about scaling the HPA (kubectl patch) which is not in the reference, and it misses the first step of finding the expensive query (hot threads\/slow log) and the alternative of rolling back per RB-23.",
+    "relevance":5,
+    "relevance_reason":"The answer directly addresses the user's request by providing a specific action (enabling a kill switch in Unleash) to stop the high CPU usage without a deployment, and offers a secondary scaling option."
+  },
+  {
+    "id":"q035",
+    "slice":"rewrite",
+    "query":"ppl getting the same 'driver almost there' sms over n over again, how do i make it stop asap",
+    "expected_doc_ids":[
+      "RB-11",
+      "PM-11"
+    ],
+    "queries":[
+      "driver almost there SMS repeated stop"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-11"
+    ],
+    "faithfulness":0,
+    "faithfulness_reason":"The answer contains 'driver almost there' which is not in the context (the context says 'your courier is arriving').",
+    "correctness":3,
+    "correctness_reason":"The answer is missing the specific instruction to page 'delivery-primary' and the severity level 'SEV3'. It also omits the specific location of the kill switch ('Unleash' and 'flags.bc.internal').",
+    "relevance":5,
+    "relevance_reason":"The answer directly addresses the user's request for an immediate solution to stop repeated SMS messages by providing specific technical steps (kill switch and purging the retry queue) and a long-term fix."
+  },
+  {
+    "id":"q036",
+    "slice":"rewrite",
+    "query":"order service pods keep dying right after the deploy and checkout is broke, how do i roll it back w\/ argo",
+    "expected_doc_ids":[
+      "RB-08",
+      "RB-23"
+    ],
+    "queries":[
+      "order service argo rollback deploy pod dying checkout broken"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-23",
+      "RB-02",
+      "RB-01",
+      "PM-03"
+    ],
+    "faithfulness":1,
+    "faithfulness_reason":"The answer is supported by the context. Step 1, 2, and 3 are directly from RB-01. Step 4 is from RB-23 (step 6) and RB-02 (step 5). The warning about not restarting pods manually is from RB-02 (step 4). The citations are correct.",
+    "correctness":2,
+    "correctness_reason":"The answer uses the wrong application name ('checkout-api' instead of 'orders-api') and includes extra instructions (manual pod restart warning and citations) not found in the reference.",
+    "relevance":5,
+    "relevance_reason":"The answer directly provides the specific commands and steps to roll back a deployment using Argo CD as requested by the user."
+  },
+  {
+    "id":"q040",
+    "slice":"rewrite",
+    "query":"checkout totaly dead for evry1, do we need an IC or can my team just fix it",
+    "expected_doc_ids":[
+      "RB-26"
+    ],
+    "queries":[
+      "checkout dead incident escalation IC commander"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-01",
+      "RB-26",
+      "RB-03",
+      "RB-04",
+      "RB-27"
+    ],
+    "faithfulness":0,
+    "faithfulness_reason":"The context does not state that a checkout being 'totally dead' qualifies as a SEV1 or SEV2. While the context mentions that SEV1\/SEV2 incidents require an Incident Commander and the command `\/incident new`, it does not provide a specific definition or criteria for what constitutes a 'totally dead' checkout.",
+    "correctness":3,
+    "correctness_reason":"The answer correctly identifies that an IC is needed and explains the role of the IC versus the team. However, it misses specific mandatory actions mentioned in the reference: the specific command `\/incident page-ic`, the 15-minute status page update requirement, and the notification of `#exec-incidents`.",
+    "relevance":5,
+    "relevance_reason":"The answer directly addresses the question by stating that an IC is required for a SEV1\/SEV2 incident (which a 'totally dead' checkout qualifies as) and explains the roles of the IC and the team."
+  }
+]

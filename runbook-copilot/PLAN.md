@@ -16,7 +16,7 @@ The goal is to show agentic RAG, evals and observability end to end, not to solv
 |---|---|
 | Agent pattern | **Tool-calling agent:** `create_agent(model, tools=[search_runbooks], system_prompt=SYSTEM_PROMPT, response_format=RunbookAnswer, middleware=[ToolCallLimitMiddleware(tool_name="search_runbooks", run_limit=3)])` |
 | Generator LLM | `qwen3.5:9b` via Ollama (`CHAT_MODEL` setting); free-tier cloud as fallback (Groq) |
-| Judge LLM | Different model family from the generator (Gemini free tier or a local Gemma) |
+| Judge LLM | `gemma4:12b` (local), a different model family from the generator |
 | Embeddings | `nomic-embed-text:v1.5` via Ollama (native Ollama, not in Docker) |
 | Vector store | Qdrant in Docker. Server pinned to match the `qdrant-client` that `langchain-qdrant` requires |
 | Knowledge base | 45 **synthetic** Markdown docs in `knowledge_base/` |
@@ -78,7 +78,7 @@ Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite
 | Citations | citation precision / recall vs `expected_doc_ids` | Answered items |
 | Agent behaviour | refuse precision / recall / F1 (positive = refuse), decision accuracy | All 50 items |
 | Search behaviour | searches per question (mean, and per slice); did the last search find the right doc | Especially the `rewrite` slice |
-| Answer (LLM-as-a-judge) | faithfulness (0/1), correctness (1-5), relevance (1-5) | Answered items only |
+| Answer (LLM-as-a-judge) | correctness (1-5) as the main score, faithfulness (0/1) to flag answers for a manual check | Answered items only |
 | Ops | latency p50/p95, tokens, tool calls per question | All |
 
 **Conventions:**

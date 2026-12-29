@@ -1,29 +1,29 @@
 # LLM-as-a-judge rubrics
 
 Run the judge only on items where the system **answered**. Refusals and citations are scored by code from the structured `RunbookAnswer` (see PLAN.md, Evals).
-Run at temperature 0, with a judge from a different model family than the generator.
-Each judge returns JSON: `{"score": <int>, "reason": "<one sentence>"}`.
+Judge: `gemma4:12b` through Ollama, a different model family from the agent (`qwen3.5:9b`). Temperature 0, thinking off (with it on, the model often ran out of tokens).
+The prompts were developed in Lab 7 against 10 labelled answers (`judge_labels.jsonl`).
 
-## Faithfulness (0 or 1)
-Inputs: `answer`, `retrieved_context` (all chunks returned by the agent's `search_runbooks` calls for this question).
-- **1**: every factual claim in the answer (commands, numbers, names, thresholds) is supported by the retrieved context.
-- **0**: at least one claim is missing from the context or contradicts it.
-
-## Correctness (1-5)
-Inputs: `question`, `answer`, `reference_answer`.
+## Correctness (1-5): the main score
+Inputs: `question`, `answer`, `reference_answer`. Returns a reason first, then the score.
 - **5**: contains all key facts of the reference and nothing that contradicts it.
-- **4**: all key facts, plus minor harmless extras or slightly imprecise wording.
+- **4**: all key facts; a minor detail may be missing or slightly imprecise.
 - **3**: some key facts are missing, but nothing is wrong.
 - **2**: mostly incomplete, or contains one wrong fact.
 - **1**: wrong, irrelevant or contradicts the reference.
 
-## Relevance (1-5)
-Inputs: `question`, `answer`.
-- **5**: directly answers what was asked, in the on-call context, with no padding.
-- **3**: partly answers, or buries the answer in unrelated material.
-- **1**: does not address the question.
+## Faithfulness (0 or 1): a side check
+Inputs: `question`, `answer`, `retrieved_context` (all chunks returned by the agent's `search_runbooks` calls for this question).
+The judge lists every claim in the answer, quotes the evidence from the context, and marks the claim as supported or not. Code sets the score:
+- **1**: every claim is supported.
+- **0**: at least one claim is not supported. The unsupported claims are saved.
+
+It misses some errors and raises some false alarms, so use it to choose answers to check by hand, not as a quality score.
+
+## Relevance: dropped
+The judge gave almost every answer the same score, both when asked for a score directly (always 5) and when code worked it out from smaller questions (almost always 4). It couldn't tell good answers from bad ones. Correctness already catches answers that are incomplete or about the wrong service.
 
 ## Report
-- Faithfulness: mean (the share of faithful answers).
-- Correctness and relevance: mean and the share of items scoring 4 or more.
-- Report every metric per slice (`single_doc`, `multi_doc`, `rewrite`) and overall.
+- Correctness: mean and the share of items scoring 4 or more, per slice (`single_doc`, `multi_doc`, `rewrite`) and overall.
+- Faithfulness: the number of flagged answers and their unsupported claims.
+- Agreement with the labels, next to both.

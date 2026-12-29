@@ -1,0 +1,718 @@
+[
+  {
+    "id":"q002",
+    "slice":"single_doc",
+    "query":"Checkout p95 has been above 400 ms for 10 minutes. What should I check first and what is the fastest mitigation?",
+    "expected_doc_ids":[
+      "RB-03"
+    ],
+    "queries":[
+      "checkout p95 latency 400ms mitigation"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-03",
+      "PM-15",
+      "RB-13"
+    ],
+    "faithfulness":1,
+    "unsupported":[
+
+    ],
+    "claims":[
+      {
+        "claim":"First check the `\/v1\/recommendations` span in traces for checkout requests, as it is usually the cause of high latency.",
+        "evidence":"Since INC-2026-055 (PM-15) the **first** check is the recommendations call.",
+        "supported":true
+      },
+      {
+        "claim":"The fastest mitigation is to enable the `ks.checkout.recommendations` kill switch immediately.",
+        "evidence":"IC approves enabling `ks.checkout.recommendations` instead of a deploy, since the Fresh Friday freeze is in force.",
+        "supported":true
+      }
+    ],
+    "correctness":4,
+    "correctness_reason":"The answer correctly identifies the first check (recommendations) and the fastest mitigation (the kill switch). However, it misses the specific detail of checking the 'catalog-search-api' and the 'SearchLatencyHigh' flag, which are included in the reference.",
+    "relevance":4,
+    "relevance_details":{
+      "question_subject":"Checkout p95 latency",
+      "answer_subject":"Checkout p95 latency",
+      "same_subject":true,
+      "parts":[
+        {
+          "asked":"What should I check first?",
+          "quote":"First check the `\/v1\/recommendations` span in traces for checkout requests",
+          "answered":true
+        },
+        {
+          "asked":"What is the fastest mitigation?",
+          "quote":"The fastest mitigation is to enable the `ks.checkout.recommendations` kill switch immediately.",
+          "answered":true
+        }
+      ],
+      "extras":[
+        "as it is usually the cause of high latency."
+      ]
+    }
+  },
+  {
+    "id":"q008",
+    "slice":"single_doc",
+    "query":"Before I move card payments over to the backup payment provider, what do I have to check?",
+    "expected_doc_ids":[
+      "RB-05"
+    ],
+    "queries":[
+      "payment provider backup migration switch",
+      "migrate payment provider OrbitPay PayNimbus checks"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "RB-04",
+      "RB-05",
+      "RB-25",
+      "PM-09",
+      "RB-08",
+      "PM-02"
+    ],
+    "faithfulness":1,
+    "unsupported":[
+
+    ],
+    "claims":[
+      {
+        "claim":"Before moving card payments to OrbitPay, complete these three pre-flight checks (takes ~2 minutes):",
+        "evidence":"Pre-flight checks. Do all three before touching the flag; they take about 2 minutes.",
+        "supported":true
+      },
+      {
+        "claim":"OrbitPay API key age \u2013 Must be less than 90 days old.",
+        "evidence":"OrbitPay keys expire 90 days after creation.",
+        "supported":true
+      },
+      {
+        "claim":"Check with: aws secretsmanager describe-secret --region eu-central-1 --secret-id prod\/payments\/orbitpay-api-key --query 'LastChangedDate'",
+        "evidence":"aws secretsmanager describe-secret --region eu-central-1 --secret-id prod\/payments\/orbitpay-api-key --query 'LastChangedDate'",
+        "supported":true
+      },
+      {
+        "claim":"If older, rotate the key first (RB-30).",
+        "evidence":"Older than 90 days means the key is expired: rotate it first (RB-30).",
+        "supported":true
+      },
+      {
+        "claim":"Synthetic check \u2013 On the Payments \/ PSP Health panel, verify payments_synthetic_auth_success{psp=\"orbitpay\"} is 1 for the last 3 runs (REL-233).",
+        "evidence":"2. **Synthetic check (REL-233).** A test authorisation runs against OrbitPay every 5 minutes. `payments_synthetic_auth_success{psp=\"orbitpay\"}` must be 1 for the last 3 runs (panel \"OrbitPay synthetic auth\" on **Payments \/ PSP Health**).",
+        "supported":true
+      },
+      {
+        "claim":"Live call from a payments-api pod \u2013 Run a live authorisation test against OrbitPay.",
+        "evidence":"3. **Live call from a payments-api pod:**",
+        "supported":true
+      },
+      {
+        "claim":"After checks pass, enable the kill switch ks.payments.psp_failover in Unleash (flags.bc.internal).",
+        "evidence":"OrbitPay is a warm backup: the contract and integration are live, but it carries no traffic until the kill switch `ks.payments.psp_failover` is enabled in Unleash (`flags.bc.internal`).",
+        "supported":true
+      },
+      {
+        "claim":"Note: captures and refunds for existing PayNimbus authorisations stay on PayNimbus until it recovers.",
+        "evidence":"Captures and refunds for payments authorised on PayNimbus stay on PayNimbus and are retried once it recovers.",
+        "supported":true
+      }
+    ],
+    "correctness":5,
+    "correctness_reason":"The answer contains all key facts from the reference: the OrbitPay API key age (must be less than 90 days\/rotate if older), the synthetic check (must be 1 for the last 3 runs), and the live call from a payments-api pod. It also includes additional context (the specific AWS command, the Unleash kill switch, and the note about captures\/refunds) which does not contradict the reference.",
+    "relevance":4,
+    "relevance_details":{
+      "question_subject":"card payments backup payment provider",
+      "answer_subject":"OrbitPay",
+      "same_subject":true,
+      "parts":[
+        {
+          "asked":"what do I have to check?",
+          "quote":"1. **OrbitPay API key age** \u2013 Must be less than 90 days old. Check with: \n   ```bash\n   aws secretsmanager describe-secret --region eu-central-1 \n   --secret-id prod\/payments\/orbitpay-api-key --query 'LastChangedDate'\n   ```\n   If older, rotate the key first (RB-30).\n\n2. **Synthetic check** \u2013 On the Payments \/ PSP Health panel, verify `payments_synthetic_auth_success{psp=\"orbitpay\"}` is 1 for the last 3 runs (REL-233).\n\n3. **Live call from a payments-api pod** \u2013 Run a live authorisation test against OrbitPay.",
+          "answered":true
+        }
+      ],
+      "extras":[
+        "Before moving card payments to OrbitPay, complete these three pre-flight checks (takes ~2 minutes):",
+        "After checks pass, enable the kill switch `ks.payments.psp_failover` in Unleash (`flags.bc.internal`). Note: captures and refunds for existing PayNimbus authorisations stay on PayNimbus until it recovers."
+      ]
+    }
+  },
+  {
+    "id":"q013",
+    "slice":"single_doc",
+    "query":"OrdersApiPodCrashLooping after a release that also ran a Flyway migration. Is it safe to argocd rollback orders-api-prod to the previous version, or will the old pods choke on the newer schema?",
+    "expected_doc_ids":[
+      "RB-08"
+    ],
+    "queries":[
+      "OrdersApiPodCrashLooping Flyway migration rollback schema compatibility",
+      "schema compatibility backward compatible migration rollback safe"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "RB-25",
+      "RB-23",
+      "RB-08",
+      "PM-09"
+    ],
+    "faithfulness":0,
+    "unsupported":[
+      "The new code will run against the current schema; if it fails due to incompatibility, that is a separate issue to debug after rollback."
+    ],
+    "claims":[
+      {
+        "claim":"Yes, it is safe to rollback `orders-api-prod` with Argo CD even if the old pods will encounter a newer schema.",
+        "evidence":"Rolling back over an already applied migration is safe: `orders-db-migrate` runs with `FLYWAY_IGNORE_MIGRATION_PATTERNS=*:future`.",
+        "supported":true
+      },
+      {
+        "claim":"The migration was applied via an Argo CD PreSync hook (`orders-db-migrate`) and rolling back the deployment does not undo the migration.",
+        "evidence":"They run against `orders-db` in the Kubernetes Job `orders-db-migrate`, an Argo CD **PreSync hook** of `orders-api-prod`: Argo CD only updates the orders-api Deployment after the Job succeeds.",
+        "supported":true
+      },
+      {
+        "claim":"Rolling back orders-api (RB-23) does not undo an applied migration.",
+        "evidence":"Rolling back orders-api (RB-23) does not undo an applied migration.",
+        "supported":true
+      },
+      {
+        "claim":"The new code will run against the current schema; if it fails due to incompatibility, that is a separate issue to debug after rollback.",
+        "evidence":"none",
+        "supported":false
+      },
+      {
+        "claim":"Follow RB-23 for the rollback commands.",
+        "evidence":"1. **Roll back with Argo CD** if the crashloop started after a sync (RB-23).",
+        "supported":true
+      }
+    ],
+    "correctness":3,
+    "correctness_reason":"The answer correctly identifies that it is safe to rollback and mentions the PreSync hook, but it fails to include the specific technical reason provided in the reference (the `FLYWAY_IGNORE_MIGRATION_PATTERNS=*:future` flag) and misses the specific required steps (disabling auto-sync and the specific rollback command).",
+    "relevance":4,
+    "relevance_details":{
+      "question_subject":"orders-api-prod",
+      "answer_subject":"orders-api-prod",
+      "same_subject":true,
+      "parts":[
+        {
+          "asked":"Is it safe to argocd rollback orders-api-prod to the previous version?",
+          "quote":"Yes, it is safe to rollback `orders-api-prod` with Argo CD",
+          "answered":true
+        },
+        {
+          "asked":"will the old pods choke on the newer schema?",
+          "quote":"even if the old pods will encounter a newer schema.",
+          "answered":true
+        }
+      ],
+      "extras":[
+        "The migration was applied via an Argo CD PreSync hook (`orders-db-migrate`) and rolling back the deployment does not undo the migration.",
+        "The new code will run against the current schema; if it fails due to incompatibility, that is a separate issue to debug after rollback.",
+        "Follow RB-23 for the rollback commands."
+      ]
+    }
+  },
+  {
+    "id":"q018",
+    "slice":"single_doc",
+    "query":"A node's disk is almost full and one pod's log file is huge. Can I just rm the log file to free space?",
+    "expected_doc_ids":[
+      "RB-18"
+    ],
+    "queries":[
+      "disk full pod log file rm remove cleanup",
+      "log file cleanup rm safe containerLogMaxSize"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "PM-10",
+      "RB-19",
+      "RB-18"
+    ],
+    "faithfulness":1,
+    "unsupported":[
+
+    ],
+    "claims":[
+      {
+        "claim":"No, do not `rm` an active container log file\u2014the space is not freed while the file is open.",
+        "evidence":"Do not `rm` an active container log: the space is not freed while the file is open.",
+        "supported":true
+      },
+      {
+        "claim":"Instead: 1. Stop the source of heavy logging (e.g., revert debug logging in the deployment).",
+        "evidence":"1. **Stop the source.** If one workload is logging heavily, ask its owning team to revert the change, usually `LOG_LEVEL: debug` in `brightcart\/deploy-charts`, and let Argo CD sync `<service>-prod`. Check for debug logging before anything else.",
+        "supported":true
+      },
+      {
+        "claim":"2. Free space safely:",
+        "evidence":"2. **Free space on the node.**",
+        "supported":true
+      },
+      {
+        "claim":"Truncate the log file: `sudo truncate -s 0 <file>`",
+        "evidence":"Truncate it instead (`sudo truncate -s 0 <file>`).",
+        "supported":true
+      },
+      {
+        "claim":"Prune unused images: `sudo crictl rmi --prune`",
+        "evidence":"sudo crictl rmi --prune",
+        "supported":true
+      },
+      {
+        "claim":"Clear journal logs: `sudo journalctl --vacuum-size=500M`",
+        "evidence":"sudo journalctl --vacuum-size=500M",
+        "supported":true
+      },
+      {
+        "claim":"3. If usage is above 90% and still climbing, replace the node:",
+        "evidence":"3. **Replace the node.** If usage is above 90% and still climbing:",
+        "supported":true
+      },
+      {
+        "claim":"kubectl cordon <node>",
+        "evidence":"kubectl cordon <node>",
+        "supported":true
+      },
+      {
+        "claim":"kubectl drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=10m",
+        "evidence":"kubectl drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=10m",
+        "supported":true
+      },
+      {
+        "claim":"aws ec2 terminate-instances --instance-ids <instance-id>",
+        "evidence":"aws ec2 terminate-instances --instance-ids <instance-id>",
+        "supported":true
+      }
+    ],
+    "correctness":4,
+    "correctness_reason":"The answer contains all key facts from the reference (do not use rm because space isn't freed while open, use truncate) and provides additional valid troubleshooting steps (pruning images, clearing journal logs, and draining the node) which do not contradict the reference. However, it includes a specific warning about not deleting files under \/var\/lib\/containerd which is in the reference but not explicitly in the answer's text, though the answer's instructions are consistent with the reference's logic.",
+    "relevance":4,
+    "relevance_details":{
+      "question_subject":"Node disk space and pod log file management",
+      "answer_subject":"Node disk space and pod log file management",
+      "same_subject":true,
+      "parts":[
+        {
+          "asked":"Can I just rm the log file to free space?",
+          "quote":"No, do not `rm` an active container log file\u2014the space is not freed while the file is open.",
+          "answered":true
+        }
+      ],
+      "extras":[
+        "Instead:",
+        "1. **Stop the source** of heavy logging (e.g., revert debug logging in the deployment).",
+        "2. **Free space safely**:",
+        "- Truncate the log file: `sudo truncate -s 0 <file>`",
+        "- Prune unused images: `sudo crictl rmi --prune`",
+        "- Clear journal logs: `sudo journalctl --vacuum-size=500M`",
+        "3. If usage is above 90% and still climbing, **replace the node**:",
+        "```bash",
+        "kubectl cordon <node>",
+        "kubectl drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=10m",
+        "aws ec2 terminate-instances --instance-ids <instance-id>",
+        "```",
+        "Citations: RB-18, PM-10"
+      ]
+    }
+  },
+  {
+    "id":"q026",
+    "slice":"multi_doc",
+    "query":"How long did the INC-2026-003 outage last, and if an edge certificate expires again, which Envoy metric shows it given that the edge 5xx alert won't fire?",
+    "expected_doc_ids":[
+      "PM-01",
+      "RB-16"
+    ],
+    "queries":[
+      "INC-2026-003 outage duration",
+      "edge certificate expire Envoy metric 5xx alert"
+    ],
+    "searches":2,
+    "found_doc_ids":[
+      "PM-01",
+      "PM-02",
+      "RB-16",
+      "RB-17"
+    ],
+    "faithfulness":1,
+    "unsupported":[
+
+    ],
+    "claims":[
+      {
+        "claim":"The INC-2026-003 outage lasted 47 minutes (06:41\u201307:28).",
+        "evidence":"47 minutes (06:41-07:28) in which new connections to web and app failed.",
+        "supported":true
+      },
+      {
+        "claim":"If an edge certificate expires again, the Envoy metric that shows it is envoy_listener_ssl_connection_error (panel \"TLS handshake errors\").",
+        "evidence":"Instead the request rate drops and `envoy_listener_ssl_connection_error` rises (panel \"TLS handshake errors\").",
+        "supported":true
+      },
+      {
+        "claim":"The edge 5xx alert won't fire because clients fail the TLS handshake before Envoy records any HTTP 5xx.",
+        "evidence":"EdgeGateway5xxSpike did not fire, because clients failed the TLS handshake before Envoy saw any HTTP request, so no 5xx was ever recorded; the request rate simply dropped.",
+        "supported":true
+      }
+    ],
+    "correctness":5,
+    "correctness_reason":"The answer correctly identifies the duration of the outage (47 minutes, 06:41\u201307:28) and the specific Envoy metric (`envoy_listener_ssl_connection_error`) and panel name (\"TLS handshake errors\"). It also correctly explains why the 5xx alert won't fire (clients fail the handshake before Envoy records a 5xx). The reference answer also mentions a 'drop in request rate', which is not in the provided answer, but the answer contains all key facts and no contradictions.",
+    "relevance":4,
+    "relevance_details":{
+      "question_subject":"INC-2026-003 outage and Envoy metrics",
+      "answer_subject":"INC-2026-003 outage and Envoy metrics",
+      "same_subject":true,
+      "parts":[
+        {
+          "asked":"How long did the INC-2026-003 outage last?",
+          "quote":"The INC-2026-003 outage lasted 47 minutes (06:41\u201307:28)",
+          "answered":true
+        },
+        {
+          "asked":"if an edge certificate expires again, which Envoy metric shows it given that the edge 5xx alert won't fire?",
+          "quote":"the Envoy metric that shows it is `envoy_listener_ssl_connection_error` (panel \"TLS handshake errors\")",
+          "answered":true
+        }
+      ],
+      "extras":[
+        "because clients fail the TLS handshake before Envoy records any HTTP 5xx."
+      ]
+    }
+  },
+  {
+    "id":"q028",
+    "slice":"multi_doc",
+    "query":"If I turn on ks.notifications.sms, what happens to the SMS that come in while it's on, and how many courier-arriving texts did we lose that way during INC-2026-040?",
+    "expected_doc_ids":[
+      "RB-11",
+      "PM-11"
+    ],
+    "queries":[
+      "ks.notifications.sms courier texts lost INC-2026-040"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-11",
+      "RB-11"
+    ],
+    "faithfulness":1,
+    "unsupported":[
+
+    ],
+    "claims":[
+      {
+        "claim":"Turning on `ks.notifications.sms` stops duplicate SMS sends immediately (within seconds)",
+        "evidence":"`ks.notifications.sms` stopped duplicates within seconds",
+        "supported":true
+      },
+      {
+        "claim":"Turning on `ks.notifications.sms` keeps email working",
+        "evidence":"`ks.notifications.sms` stopped duplicates within seconds and kept email working.",
+        "supported":true
+      },
+      {
+        "claim":"During INC-2026-040, about 3,900 \"courier arriving\" SMS were not sent while the kill switch was active (from 17:31 to 18:15 UTC)",
+        "evidence":"About 3,900 \"courier arriving\" SMS were not sent while the kill switch was on (17:31 to 18:15).",
+        "supported":true
+      }
+    ],
+    "correctness":3,
+    "correctness_reason":"The answer correctly identifies that emails continue to work and that approximately 3,900 'courier arriving' SMS were not sent during INC-2026-040. However, it incorrectly states that the switch 'stops duplicate SMS sends immediately', whereas the reference states that the worker 'acknowledges SMS jobs and logs them as sms_suppressed reason=killswitch' and they are 'not sent later'.",
+    "relevance":4,
+    "relevance_details":{
+      "question_subject":"ks.notifications.sms",
+      "answer_subject":"ks.notifications.sms",
+      "same_subject":true,
+      "parts":[
+        {
+          "asked":"what happens to the SMS that come in while it's on",
+          "quote":"stops duplicate SMS sends immediately (within seconds)",
+          "answered":true
+        },
+        {
+          "asked":"how many courier-arriving texts did we lose that way during INC-2026-040",
+          "quote":"about 3,900 \"courier arriving\" SMS were not sent",
+          "answered":true
+        }
+      ],
+      "extras":[
+        "and keeps email working.",
+        "(from 17:31 to 18:15 UTC)."
+      ]
+    }
+  },
+  {
+    "id":"q031",
+    "slice":"rewrite",
+    "query":"search is crawling since this mornings release n the search cluster cpu is pegged, how do i make it stop without deploying",
+    "expected_doc_ids":[
+      "RB-13"
+    ],
+    "queries":[
+      "search cluster CPU pegged kill switch rollback"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-24",
+      "RB-13",
+      "PM-15"
+    ],
+    "faithfulness":0,
+    "unsupported":[
+      "This disables fuzzy matching and makes search fall back to exact\/prefix matching, which is less CPU-intensive."
+    ],
+    "claims":[
+      {
+        "claim":"Enable the kill switch `ks.search.fuzzy` in Unleash (flags.bc.internal, environment production).",
+        "evidence":"enable the kill switch `ks.search.fuzzy` in Unleash (`flags.bc.internal`, environment `production`; see RB-24).",
+        "supported":true
+      },
+      {
+        "claim":"This disables fuzzy matching and makes search fall back to exact\/prefix matching, which is less CPU-intensive.",
+        "evidence":"Search falls back to exact and prefix matching; typo tolerance is lost but results stay usable.",
+        "supported":false
+      },
+      {
+        "claim":"If pods are still CPU-bound, you can also raise the HPA minimum replicas for catalog-search-api: `kubectl -n catalog patch hpa catalog-search-api -p '{\"spec\":{\"minReplicas\":12}}'`",
+        "evidence":"API pods are CPU-bound (OpenSearch is fine, pod CPU near its limit): raise the HPA minimum:\n```bash\nkubectl -n catalog patch hpa catalog-search-api -p '{\"spec\":{\"minReplicas\":12}}'\n```",
+        "supported":true
+      }
+    ],
+    "correctness":3,
+    "correctness_reason":"The answer contains the correct action for the fuzzy matching kill switch (ks.search.fuzzy in Unleash) and the fallback behavior. However, it includes an extra instruction about scaling the HPA (kubectl patch) which is not in the reference, and it misses the first step of finding the expensive query (hot threads\/slow log) and the alternative of rolling back per RB-23.",
+    "relevance":3,
+    "relevance_details":{
+      "question_subject":"search cluster",
+      "answer_subject":"search cluster",
+      "same_subject":true,
+      "parts":[
+        {
+          "asked":"how do i make it stop without deploying",
+          "quote":"Enable the kill switch `ks.search.fuzzy` in Unleash (flags.bc.internal, environment production). This disables fuzzy matching and makes search fall back to exact\/prefix matching, which is less CPU-intensive.",
+          "answered":true
+        },
+        {
+          "asked":"none",
+          "quote":"none",
+          "answered":false
+        }
+      ],
+      "extras":[
+        "If pods are still CPU-bound, you can also raise the HPA minimum replicas for catalog-search-api: `kubectl -n catalog patch hpa catalog-search-api -p '{\"spec\":{\"minReplicas\":12}}'`."
+      ]
+    }
+  },
+  {
+    "id":"q035",
+    "slice":"rewrite",
+    "query":"ppl getting the same 'driver almost there' sms over n over again, how do i make it stop asap",
+    "expected_doc_ids":[
+      "RB-11",
+      "PM-11"
+    ],
+    "queries":[
+      "driver almost there SMS repeated stop"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "PM-11"
+    ],
+    "faithfulness":1,
+    "unsupported":[
+
+    ],
+    "claims":[
+      {
+        "claim":"Turn on the kill switch `ks.notifications.sms` to pause all outbound SMS while email continues.",
+        "evidence":"`ks.notifications.sms` stopped duplicates within seconds and kept email working.",
+        "supported":true
+      },
+      {
+        "claim":"Purge the retry queue `notify.outbound.retry`.",
+        "evidence":"Purging the retry queue cleared the loop.",
+        "supported":true
+      },
+      {
+        "claim":"These steps were used in a past incident to stop duplicate SMS within seconds.",
+        "evidence":"`ks.notifications.sms` stopped duplicates within seconds and kept email working.",
+        "supported":true
+      },
+      {
+        "claim":"The long-term fix involves deploying a release with exponential backoff and an idempotency key",
+        "evidence":"Release 3.4.1 retries with exponential backoff, sends an `Idempotency-Key` header of `<order_id>:<template>` on every request, and limits SMS to 40 messages\/second.",
+        "supported":true
+      },
+      {
+        "claim":"the kill switch is the fastest mitigation.",
+        "evidence":"The kill switch was the fastest way to stop harm: it paused all outbound SMS while email continued.",
+        "supported":true
+      }
+    ],
+    "correctness":3,
+    "correctness_reason":"The answer is missing the specific instruction to page 'delivery-primary' and the severity level 'SEV3'. It also omits the specific location of the kill switch ('Unleash' and 'flags.bc.internal').",
+    "relevance":4,
+    "relevance_details":{
+      "question_subject":"SMS notification system",
+      "answer_subject":"SMS notification system",
+      "same_subject":true,
+      "parts":[
+        {
+          "asked":"how do i make it stop asap",
+          "quote":"1. Turn on the kill switch `ks.notifications.sms` to pause all outbound SMS while email continues.\n2. Purge the retry queue `notify.outbound.retry`.",
+          "answered":true
+        }
+      ],
+      "extras":[
+        "These steps were used in a past incident to stop duplicate SMS within seconds.",
+        "The long-term fix involves deploying a release with exponential backoff and an idempotency key, but the kill switch is the fastest mitigation."
+      ]
+    }
+  },
+  {
+    "id":"q036",
+    "slice":"rewrite",
+    "query":"order service pods keep dying right after the deploy and checkout is broke, how do i roll it back w\/ argo",
+    "expected_doc_ids":[
+      "RB-08",
+      "RB-23"
+    ],
+    "queries":[
+      "order service argo rollback deploy pod dying checkout broken"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-23",
+      "RB-02",
+      "RB-01",
+      "PM-03"
+    ],
+    "faithfulness":1,
+    "unsupported":[
+
+    ],
+    "claims":[
+      {
+        "claim":"Disable auto-sync to prevent re-applying the bad revision: argocd app set checkout-api-prod --sync-policy none",
+        "evidence":"Disable auto-sync first or Argo CD re-applies the bad revision.\n```bash\nargocd app set checkout-api-prod --sync-policy none\n```",
+        "supported":true
+      },
+      {
+        "claim":"Check the app history to find the previous good revision ID: argocd app history checkout-api-prod",
+        "evidence":"argocd app history checkout-api-prod",
+        "supported":true
+      },
+      {
+        "claim":"Rollback to that revision (replace <history-id> with the actual ID): argocd app rollback checkout-api-prod <history-id>",
+        "evidence":"argocd app rollback checkout-api-prod <history-id>",
+        "supported":true
+      },
+      {
+        "claim":"Re-enable auto-sync only after the fix is merged: argocd app set checkout-api-prod --sync-policy automated",
+        "evidence":"Re-enable auto-sync (argocd app set checkout-api-prod --sync-policy automated) once the fix is merged.",
+        "supported":true
+      },
+      {
+        "claim":"Do not restart pods manually if they are still running (I\/O timeout risk).",
+        "evidence":"i\/o timeout: do not restart pods that are still running; they keep working on existing connections.",
+        "supported":true
+      }
+    ],
+    "correctness":2,
+    "correctness_reason":"The answer contains a factual error regarding the application name. The reference answer specifies 'orders-api-prod', while the provided answer uses 'checkout-api-prod'. Additionally, the answer includes extra instructions (manual pod restart warning and citations) not present in the reference.",
+    "relevance":4,
+    "relevance_details":{
+      "question_subject":"Argo CD",
+      "answer_subject":"Argo CD",
+      "same_subject":true,
+      "parts":[
+        {
+          "asked":"how do i roll it back w\/ argo",
+          "quote":"1. Disable auto-sync to prevent re-applying the bad revision:\n   ```bash\n   argocd app set checkout-api-prod --sync-policy none\n   ```\n2. Check the app history to find the previous good revision ID:\n   ```bash\n   argocd app history checkout-api-prod\n   ```\n3. Rollback to that revision (replace `<history-id>` with the actual ID):\n   ```bash\n   argocd app rollback checkout-api-prod <history-id>\n   ```\n4. Re-enable auto-sync only after the fix is merged:\n   ```bash\n   argocd app set checkout-api-prod --sync-policy automated\n   ```",
+          "answered":true
+        }
+      ],
+      "extras":[
+        "Do not restart pods manually if they are still running (I\/O timeout risk). Cite RB-23, RB-01, RB-02."
+      ]
+    }
+  },
+  {
+    "id":"q040",
+    "slice":"rewrite",
+    "query":"checkout totaly dead for evry1, do we need an IC or can my team just fix it",
+    "expected_doc_ids":[
+      "RB-26"
+    ],
+    "queries":[
+      "checkout dead incident escalation IC commander"
+    ],
+    "searches":1,
+    "found_doc_ids":[
+      "RB-01",
+      "RB-26",
+      "RB-03",
+      "RB-04",
+      "RB-27"
+    ],
+    "faithfulness":0,
+    "unsupported":[
+      "Since the checkout is \"totally dead,\" this likely qualifies as a SEV1 or SEV2."
+    ],
+    "claims":[
+      {
+        "claim":"Yes, you need an Incident Commander (IC) for a SEV1\/SEV2 incident.",
+        "evidence":"SEV1\/SEV2 need an Incident Commander from `incident-commanders`.",
+        "supported":true
+      },
+      {
+        "claim":"Since the checkout is \"totally dead,\" this likely qualifies as a SEV1 or SEV2.",
+        "evidence":"none",
+        "supported":false
+      },
+      {
+        "claim":"You must run `\/incident new` in Slack to get an IC from `incident-commanders`.",
+        "evidence":"SEV1\/SEV2: run `\/incident new` in Slack and get an IC from `incident-commanders`.",
+        "supported":true
+      },
+      {
+        "claim":"The IC owns decisions and coordinates teams; your team (Ops Lead) investigates and carries out mitigations.",
+        "evidence":"Incident Commander (IC): owns decisions and the severity, coordinates teams, and does not run commands.",
+        "supported":true
+      },
+      {
+        "claim":"your team (Ops Lead) investigates and carries out mitigations.",
+        "evidence":"Ops Lead: usually the owning team's on-call; investigates and carries out mitigations.",
+        "supported":true
+      }
+    ],
+    "correctness":3,
+    "correctness_reason":"The answer correctly identifies that an IC is needed for a SEV1\/SEV2 incident and explains the role of the IC versus the team. However, it misses specific mandatory actions mentioned in the reference: running `\/incident page-ic`, updating the status page within 15 minutes, and notifying `#exec-incidents`.",
+    "relevance":4,
+    "relevance_details":{
+      "question_subject":"checkout system",
+      "answer_subject":"checkout system",
+      "same_subject":true,
+      "parts":[
+        {
+          "asked":"do we need an IC",
+          "quote":"Yes, you need an Incident Commander (IC) for a SEV1\/SEV2 incident.",
+          "answered":true
+        },
+        {
+          "asked":"can my team just fix it",
+          "quote":"The IC owns decisions and coordinates teams; your team (Ops Lead) investigates and carries out mitigations.",
+          "answered":true
+        }
+      ],
+      "extras":[
+        "Since the checkout is \"totally dead,\" this likely qualifies as a SEV1 or SEV2.",
+        "You must run `\/incident new` in Slack to get an IC from `incident-commanders`."
+      ]
+    }
+  }
+]
