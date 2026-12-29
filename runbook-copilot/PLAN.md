@@ -3,7 +3,7 @@
 An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
 The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
 
-**Status:** Labs 1-4 (retrieval) and Labs 5-6 (agent) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. Next: move the agent evaluation into `run_evals.py`, then the LLM judge. See README for results.
+**Status:** Labs 1-4 (retrieval) and Labs 5-6 (agent) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. The agent eval runs with `sre-eval --agent`. Next: the LLM judge. See README for results.
 
 ## Working agreement
 - **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
@@ -128,7 +128,7 @@ Each milestone only uses what earlier ones built.
 - [x] Tracing with Langfuse, alone or with Phoenix (`TRACING=both` needs Langfuse to have its own `TracerProvider`)
 - [x] Agent unit tests with a fake tool-calling model
 - [x] Lab 6: agent eval (citations, refusals, searches, all-results retrieval) on all 50 questions
-- [ ] Agent eval in `src/` (`metrics.py`, `run_evals.py`), reproducing Lab 6
+- [x] Agent eval in `src/` (`metrics.py`, `run_evals.py`, `sre-eval --agent`); reproduces Lab 6
 - [ ] LLM-as-a-judge (`judges.py`, `get_judge_model()` in `llm.py`) + agreement check against hand scores
 - [ ] FastAPI `/ask` and `/ask/stream`; per-request JSON logs; tests
 - [ ] Optional: conversation history with a LangGraph Postgres checkpointer (`brightcart` database, one `thread_id` per conversation). `answer_question()` must then read only the current question's messages, and evals must run without history

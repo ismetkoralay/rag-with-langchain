@@ -1,0 +1,40 @@
+{
+  "overall": {
+    "refuse_precision": 0.625,
+    "refuse_recall": 1.0,
+    "refuse_f1": 0.769,
+    "decision_accuracy": 0.88,
+    "citation_precision": 0.794,
+    "citation_recall": 0.912,
+    "retrieval_recall": 0.912,
+    "searches": 1.0,
+    "hit_at_k": 0.95,
+    "errors": 0
+  },
+  "by_slice": {
+    "multi_doc": {
+      "searches": 1.0,
+      "hit_at_k": 1.0,
+      "retrieval_recall": 0.9,
+      "decision_correct": 0.8
+    },
+    "out_of_scope": {
+      "searches": 1.0,
+      "hit_at_k": null,
+      "retrieval_recall": null,
+      "decision_correct": 1.0
+    },
+    "rewrite": {
+      "searches": 1.0,
+      "hit_at_k": 1.0,
+      "retrieval_recall": 0.9,
+      "decision_correct": 0.9
+    },
+    "single_doc": {
+      "searches": 1.0,
+      "hit_at_k": 0.92,
+      "retrieval_recall": 0.92,
+      "decision_correct": 0.84
+    }
+  }
+}
