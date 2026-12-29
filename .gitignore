@@ -229,6 +229,7 @@ scratch/
 # To ignore all tests
 # use git commit -f to add the run to the git
 evals/reports/runs/*
+evals/reports/agent_runs/*
 
 next_steps.txt
 

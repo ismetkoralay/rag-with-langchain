@@ -1,8 +1,9 @@
 from math import isnan, nan
 
+import pandas as pd
 import pytest
 
-from sre_assistant.evals.metrics import hit_at_k, precision_at_k, recall_at_k, reciprocal_rank
+from sre_assistant.evals.metrics import hit_at_k, precision_at_k, recall_at_k, reciprocal_rank, refusal_metrics
 
 
 @pytest.mark.unit
@@ -131,3 +132,26 @@ def test_reciprocal_rank_at_k(retrieved: list[str], expected: set[str], result: 
         assert isnan(mrr)
     else:
         assert mrr == result
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("refused", "should_refuse", "result"),
+    [
+        pytest.param(
+            pd.Series([False, False]),
+            pd.Series([True, False]),
+            {"refuse_precision": 0.0, "refuse_recall": 0.0, "refuse_f1": 0.0},
+            id="Returns 0 when there is nothing to refuse",
+        ),
+        pytest.param(
+            pd.Series([False, True, True, True, True, False, True, True, True, True, True, False, True]),
+            pd.Series([True, False, True, True, False, True, True, True, True, True, True, False, True]),
+            {"refuse_precision": 0.8, "refuse_recall": 0.8, "refuse_f1": 0.8},
+            id="80 percent correct refusal",
+        ),
+    ],
+)
+def test_refusal_metrics(refused: pd.Series[bool], should_refuse: pd.Series[bool], result: dict[str, float]) -> None:
+    m = refusal_metrics(refused, should_refuse)
+    assert m == result

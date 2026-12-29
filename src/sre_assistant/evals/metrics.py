@@ -1,5 +1,7 @@
 from math import nan
 
+from pandas import Series
+
 
 def hit_at_k(retrieved: list[str], expected: set[str], k: int) -> float:
     """ "Return 1 if we find at least one right document in the top k"""
@@ -31,3 +33,23 @@ def reciprocal_rank(retrieved: list[str], expected: set[str]) -> float:
         if d in expected:
             return round(1 / rank, 3)
     return 0.0
+
+
+def refusal_metrics(refused: Series[bool], should_refuse: Series[bool]) -> dict[str, float]:
+    """Return refuse precision, recall and F1. Positive means refused."""
+    correct_refusals = (refused & should_refuse).sum()
+
+    refusal_precision = 0.0 if refused.sum() == 0 else correct_refusals / refused.sum()
+    refusal_recall = 0.0 if should_refuse.sum() == 0 else correct_refusals / should_refuse.sum()
+
+    refusal_f1 = (
+        0.0
+        if (refusal_precision + refusal_recall) == 0
+        else 2 * refusal_precision * refusal_recall / (refusal_precision + refusal_recall)
+    )
+
+    return {
+        "refuse_precision": round(refusal_precision, 3),
+        "refuse_recall": round(refusal_recall, 3),
+        "refuse_f1": round(refusal_f1, 3),
+    }

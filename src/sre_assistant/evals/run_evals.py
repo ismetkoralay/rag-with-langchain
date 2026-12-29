@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import json
 import subprocess
 from datetime import datetime
@@ -8,16 +9,17 @@ import pandas as pd
 from langchain_core.documents import Document
 from langchain_qdrant import RetrievalMode
 
+from sre_assistant.agent.agent import answer_question, build_agent
 from sre_assistant.config import settings
 from sre_assistant.helpers.document import dedupe_doc_ids
 from sre_assistant.retrieval.store import get_vector_store, search
 
-from .metrics import hit_at_k, precision_at_k, recall_at_k, reciprocal_rank
+from .metrics import hit_at_k, precision_at_k, recall_at_k, reciprocal_rank, refusal_metrics
 
 REPORTS_DIR = Path(__file__).resolve().parents[3] / "evals/reports"
 
 
-def run(dataset_path: str, collection: str, retrieval_mode: RetrievalMode) -> None:
+def run_retrieval(dataset_path: str, collection: str, retrieval_mode: RetrievalMode) -> None:
     vector_store = get_vector_store(collection, retrieval_mode)
     k = settings.top_k
     results = []
@@ -69,7 +71,7 @@ def run(dataset_path: str, collection: str, retrieval_mode: RetrievalMode) -> No
     summary.loc["all_answerable"] = df[df["slice"] != "out_of_scope"][
         ["hit_at_k", "recall_at_k", "precision_at_k", "reciprocal_rank", "top_score"]
     ].mean()
-    summary.round(3)
+    summary = summary.round(3)
 
     now = datetime.now()
     run_id = f"{now:%Y-%m-%dT%H%M}_{retrieval_mode.value}_{ingest_info['chunker']}"
@@ -106,10 +108,127 @@ def run(dataset_path: str, collection: str, retrieval_mode: RetrievalMode) -> No
     pd.DataFrame([row]).to_csv(results_csv, mode="a", header=not results_csv.exists(), index=False)
 
 
+async def run_agent_items(dataset_path: str, run_limit: int) -> pd.DataFrame:
+    agent = build_agent(run_limit=run_limit)
+    results = []
+
+    with open(dataset_path, encoding="utf-8") as f:  # noqa: ASYNC230
+        for line in f:
+            if not line.strip():
+                continue
+
+            case = json.loads(line)
+
+            try:
+                answer, queries, found, search_count = await answer_question(agent=agent, query=case["question"])
+            except Exception as e:  # noqa: BLE001
+                results.append(
+                    {
+                        "id": case["id"],
+                        "slice": case["slice"],
+                        "decision": "error",
+                        "decision_correct": False,
+                        "error": repr(e),
+                    }
+                )
+                continue
+
+            expected = set(case["expected_doc_ids"])
+            cited = list(dict.fromkeys(answer.citations))  # removes duplicates
+
+            results.append(
+                {
+                    "id": case["id"],
+                    "slice": case["slice"],
+                    "query": case["question"],
+                    "expected_doc_ids": case["expected_doc_ids"],
+                    "queries": queries,
+                    "searches": search_count,
+                    "found_doc_ids": found,
+                    **answer.model_dump(),
+                    "retrieval_recall": recall_at_k(found, expected, len(found)),
+                    "citation_precision": precision_at_k(cited, expected, len(cited)),
+                    "citation_recall": recall_at_k(cited, expected, len(cited)),
+                    "invented_citations": [c for c in cited if c not in found],
+                    "decision_correct": (answer.decision == "refused") == (case["behaviour"] == "refuse"),
+                    "hit_at_k": hit_at_k(found, expected, len(found)),
+                }
+            )
+    return pd.DataFrame(results)
+
+
+def summarize_agent(df: pd.DataFrame) -> dict[str, float]:
+    refused = df["decision"] == "refused"
+    should_refuse = df["slice"] == "out_of_scope"
+    decision_accuracy = df["decision_correct"].mean()
+
+    answered = df[(df["decision"] == "answered") & ~should_refuse]
+
+    return {
+        **refusal_metrics(refused, should_refuse),
+        "decision_accuracy": round(decision_accuracy, 3),
+        "citation_precision": round(answered["citation_precision"].mean(), 3),
+        "citation_recall": round(answered["citation_recall"].mean(), 3),
+        "retrieval_recall": round(df["retrieval_recall"].mean(), 3),
+        "searches": round(df["searches"].mean(), 3),
+        "hit_at_k": round(df["hit_at_k"].mean(), 3),
+        "errors": int((df["decision"] == "error").sum()),
+    }
+
+
+async def run_agent(dataset_path: str) -> None:
+    for run_limit in [1, 3]:
+        df = await run_agent_items(dataset_path, run_limit)
+
+        now = datetime.now()
+        run_id = f"{now:%Y-%m-%dT%H%M}_agent_{run_limit}"
+        config = {
+            "run_id": run_id,
+            "timestamp": f"{now:%Y-%m-%dT%H%M}",
+            "run_limit": run_limit,
+            "chat_model": settings.chat_model,
+            "fetch_k": settings.fetch_k,
+            "top_k": settings.top_k,
+            "git_commit": subprocess.run(  # noqa: ASYNC221
+                ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
+            ).stdout.strip(),
+            "golden_set_path": dataset_path,
+            "item_count": len(df),
+        }
+
+        run_dir = REPORTS_DIR / "agent_runs" / run_id
+        run_dir.mkdir(parents=True)
+        df.to_json(run_dir / "items.jsonl", orient="records", lines=True)
+
+        overall = summarize_agent(df)
+
+        (run_dir / "config.json").write_text(json.dumps(config, indent=2))
+
+        cols = ["searches", "hit_at_k", "retrieval_recall", "decision_correct"]
+        by_slice = df.groupby("slice")[cols].mean().round(3)
+
+        summary = {
+            "overall": overall,
+            "by_slice": json.loads(by_slice.to_json(orient="index")),
+        }
+        (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+
+        row = {"run_id": run_id, "run_limit": run_limit, "chat_model": settings.chat_model, **overall}
+        results_csv = REPORTS_DIR / "agent_results.csv"
+        pd.DataFrame([row]).to_csv(results_csv, mode="a", header=not results_csv.exists(), index=False)
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Ingest knowledge base docs into Qdrant")
+    parser = argparse.ArgumentParser(description="Run retrieval and agent evaluation")
     parser.add_argument("--collection", default=settings.kb_collection_name)
     parser.add_argument("--mode", type=RetrievalMode, choices=list(RetrievalMode), default=RetrievalMode.DENSE)
+    parser.add_argument("--agent", action="store_true", help="Evaluate the agent instead of retrieval")
     args = parser.parse_args()
-    run("./runbook-copilot/evals/golden_set.jsonl", args.collection, args.mode)
+    dataset_path = "./runbook-copilot/evals/golden_set.jsonl"
+    if args.agent:
+        print("Running agent evals")
+        asyncio.run(run_agent(dataset_path))
+    else:
+        print("Running retrieval evals")
+        run_retrieval(dataset_path, args.collection, args.mode)
     print("Eval run completed")
