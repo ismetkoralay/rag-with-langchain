@@ -3,7 +3,7 @@
 An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
 The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
 
-**Status:** Labs 1-4 (retrieval) and Labs 5-6 (agent) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. The agent eval runs with `sre-eval --agent`. Next: the LLM judge. See README for results.
+**Status:** Labs 1-4 (retrieval) and Labs 5-6 (agent) and Lab 7 (LLM judge) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. The agent eval runs with `sre-eval --agent`. The judge runs with `sre-eval --judge --run <agent run>`. Next: the API. See README for results.
 
 ## Working agreement
 - **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
@@ -96,6 +96,7 @@ Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite
 | 4 | Semantic chunking (hybrid) | Done: hit@5 0.975, recall@5 0.925, MRR 0.869 |
 | 5 | First agent run on 10 questions | Done: 10 of 10 correct decisions |
 | 6 | Agent: `run_limit` 1 vs 3, on all 50 questions | Done: decision accuracy 0.88 vs 0.94, recall 0.912 vs 0.975 |
+| 7 | LLM judge on the 37 answered questions | Done: correctness 4.30 of 5, 81% score 4 or 5; within 1 point of the labels on 9 of 10 |
 
 **Known findings to test against:**
 - Process docs (RB-26) lose to topic docs: q024 and q040 miss in hybrid search, but the agent's own queries found them in Lab 5.
@@ -129,7 +130,7 @@ Each milestone only uses what earlier ones built.
 - [x] Agent unit tests with a fake tool-calling model
 - [x] Lab 6: agent eval (citations, refusals, searches, all-results retrieval) on all 50 questions
 - [x] Agent eval in `src/` (`metrics.py`, `run_evals.py`, `sre-eval --agent`); reproduces Lab 6
-- [ ] LLM-as-a-judge (`judges.py`, `get_judge_model()` in `llm.py`) + agreement check against hand scores
+- [x] LLM-as-a-judge (`judges.py`, `get_judge_model()` in `llm.py`) + agreement check against 10 labelled answers
 - [ ] FastAPI `/ask` and `/ask/stream`; per-request JSON logs; tests
 - [ ] Optional: conversation history with a LangGraph Postgres checkpointer (`brightcart` database, one `thread_id` per conversation). `answer_question()` must then read only the current question's messages, and evals must run without history
 - [ ] Compose (API, Qdrant, Phoenix); GitHub Actions CI (eval-smoke uses the cloud fallback model)

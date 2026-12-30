@@ -1,0 +1,26 @@
+{
+  "overall": {
+    "correctness": 4.297,
+    "share_4_plus": 0.811,
+    "flagged": 5,
+    "judged": 37,
+    "errors": 0
+  },
+  "by_slice": {
+    "multi_doc": {
+      "correctness": 3.8,
+      "share_4_plus": 0.6,
+      "items": 5
+    },
+    "rewrite": {
+      "correctness": 3.778,
+      "share_4_plus": 0.556,
+      "items": 9
+    },
+    "single_doc": {
+      "correctness": 4.609,
+      "share_4_plus": 0.957,
+      "items": 23
+    }
+  }
+}

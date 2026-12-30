@@ -1,0 +1,11 @@
+{
+  "run_id": "2026-12-30T1454_judge_for_2026-12-29T1422_agent_3",
+  "timestamp": "2026-12-30T1454",
+  "agent_run_name": "2026-12-29T1422_agent_3",
+  "golden_set_path": "./runbook-copilot/evals/golden_set.jsonl",
+  "judge_model": "gemma4:12b",
+  "fetch_k": 20,
+  "top_k": 5,
+  "git_commit": "f44d087",
+  "item_count": 37
+}
