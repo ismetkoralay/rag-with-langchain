@@ -230,6 +230,7 @@ scratch/
 # use git commit -f to add the run to the git
 evals/reports/runs/*
 evals/reports/agent_runs/*
+evals/reports/judge_runs/*
 
 next_steps.txt
 

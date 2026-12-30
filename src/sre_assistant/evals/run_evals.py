@@ -4,6 +4,7 @@ import json
 import subprocess
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 from langchain_core.documents import Document
@@ -11,8 +12,11 @@ from langchain_qdrant import RetrievalMode
 
 from sre_assistant.agent.agent import answer_question, build_agent
 from sre_assistant.config import settings
+from sre_assistant.evals.judges import judge_correctness, judge_faithfulness
 from sre_assistant.helpers.document import dedupe_doc_ids
+from sre_assistant.llm import get_judge_model
 from sre_assistant.retrieval.store import get_vector_store, search
+from sre_assistant.retrieval.tools import search_runbooks
 
 from .metrics import hit_at_k, precision_at_k, recall_at_k, reciprocal_rank, refusal_metrics
 
@@ -218,16 +222,156 @@ async def run_agent(dataset_path: str) -> None:
         pd.DataFrame([row]).to_csv(results_csv, mode="a", header=not results_csv.exists(), index=False)
 
 
+def load_golden_set(dataset_path: str) -> dict[str, dict[str, Any]]:
+    golden_set = {}
+    with open(dataset_path, encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue
+
+            case = json.loads(line)
+            golden_set[case["id"]] = case
+
+    return golden_set
+
+
+def summarize_judge(df: pd.DataFrame) -> dict[str, Any]:
+    judged = df[df["error"].isna()]  # answers the judge failed on have no scores
+
+    by_slice = judged.groupby("slice")["correctness"].agg(
+        correctness="mean",
+        share_4_plus=lambda s: (s >= 4).mean(),
+        items="count",
+    )
+
+    return {
+        "overall": {
+            "correctness": round(float(judged["correctness"].mean()), 3),
+            "share_4_plus": round(float((judged["correctness"] >= 4).mean()), 3),
+            "flagged": int((judged["faithfulness"] == 0).sum()),
+            "judged": len(judged),
+            "errors": int(df["error"].notna().sum()),
+        },
+        "by_slice": json.loads(by_slice.round(3).to_json(orient="index")),
+    }
+
+
+async def run_judge_items(run_name: str, golden_set: dict[str, dict[str, Any]]) -> pd.DataFrame:
+    results = []
+    llm = get_judge_model()
+    agent_run_dir = REPORTS_DIR / "agent_runs" / run_name / "items.jsonl"
+    with open(agent_run_dir, encoding="utf-8") as f:  # noqa: ASYNC230
+        for line in f:
+            if not line.strip():
+                continue
+
+            case = json.loads(line)
+            if case["decision"] != "answered":
+                continue
+
+            golden_set_row = golden_set[case["id"]]
+            try:
+                context = "\n\n".join(search_runbooks.invoke(q) for q in case["queries"][: case["searches"]])
+                if not all(f"[{d}]" in context for d in case["found_doc_ids"]):
+                    raise ValueError(f"Incorrect context for {case['id']}")
+
+                faithfulness_verdict = await judge_faithfulness(
+                    llm, case["id"], golden_set_row["question"], case["answer"], context
+                )
+
+                unsupported = [c.claim for c in faithfulness_verdict.claims if not c.supported]
+
+                correctness_verdict = await judge_correctness(
+                    llm, case["id"], golden_set_row["question"], case["answer"], golden_set_row["reference_answer"]
+                )
+
+            except Exception as e:  # noqa: BLE001
+                results.append(
+                    {
+                        "id": case["id"],
+                        "slice": case["slice"],
+                        "decision": "error",
+                        "error": repr(e),
+                    }
+                )
+                continue
+
+            results.append(
+                {
+                    "id": case["id"],
+                    "slice": case["slice"],
+                    "question": golden_set_row["question"],
+                    "answer": case["answer"],
+                    "reference_answer": golden_set_row["reference_answer"],
+                    "expected_doc_ids": case["expected_doc_ids"],
+                    "queries": case["queries"],
+                    "searches": case["searches"],
+                    "found_doc_ids": case["found_doc_ids"],
+                    "faithfulness": int(not unsupported),
+                    "unsupported": unsupported,
+                    "claims": [c.model_dump() for c in faithfulness_verdict.claims],
+                    "correctness": correctness_verdict.score,
+                    "correctness_reason": correctness_verdict.reason,
+                    "error": None,
+                }
+            )
+
+    return pd.DataFrame(results)
+
+
+async def run_judge(dataset_path: str, run_name: str) -> None:
+    golden_set = load_golden_set(dataset_path)
+    df = await run_judge_items(run_name, golden_set)
+    now = datetime.now()
+    run_id = f"{now:%Y-%m-%dT%H%M}_judge_for_{run_name}"
+    config = {
+        "run_id": run_id,
+        "timestamp": f"{now:%Y-%m-%dT%H%M}",
+        "agent_run_name": run_name,
+        "golden_set_path": dataset_path,
+        "judge_model": settings.judge_model,
+        "fetch_k": settings.fetch_k,
+        "top_k": settings.top_k,
+        "git_commit": subprocess.run(  # noqa: ASYNC221
+            ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
+        ).stdout.strip(),
+        "item_count": len(df),
+    }
+
+    run_dir = REPORTS_DIR / "judge_runs" / run_id
+    run_dir.mkdir(parents=True)
+    df.to_json(run_dir / "items.jsonl", orient="records", lines=True)
+
+    if df["error"].notna().all():
+        raise RuntimeError(f"The judge failed on every answer, see {run_dir / 'items.jsonl'}")
+
+    (run_dir / "config.json").write_text(json.dumps(config, indent=2))
+
+    summary = summarize_judge(df)
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+
+    row = {"run_id": run_id, "agent_run_name": run_name, "judge_model": settings.judge_model, **summary["overall"]}
+    results_csv = REPORTS_DIR / "judge_results.csv"
+    pd.DataFrame([row]).to_csv(results_csv, mode="a", header=not results_csv.exists(), index=False)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run retrieval and agent evaluation")
     parser.add_argument("--collection", default=settings.kb_collection_name)
     parser.add_argument("--mode", type=RetrievalMode, choices=list(RetrievalMode), default=RetrievalMode.DENSE)
     parser.add_argument("--agent", action="store_true", help="Evaluate the agent instead of retrieval")
+    parser.add_argument("--judge", action="store_true", help="Run the llm judge to evaluate the given run")
+    parser.add_argument("--run", help="Specify the agent run under evals/reports/agent_runs folder")
     args = parser.parse_args()
     dataset_path = "./runbook-copilot/evals/golden_set.jsonl"
     if args.agent:
         print("Running agent evals")
         asyncio.run(run_agent(dataset_path))
+    elif args.judge:
+        if not args.run:
+            parser.error("--judge needs --run <agent run folder>")
+        else:
+            asyncio.run(run_judge(dataset_path, args.run))
     else:
         print("Running retrieval evals")
         run_retrieval(dataset_path, args.collection, args.mode)

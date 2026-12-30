@@ -24,3 +24,14 @@ def get_chat_model() -> ChatOpenAI:
         model=settings.chat_model,
         temperature=0,
     )
+
+
+def get_judge_model() -> ChatOpenAI:
+    return ChatOpenAI(
+        base_url=settings.llm_base_url,
+        api_key=settings.llm_api_key,
+        model=settings.judge_model,
+        reasoning_effort="none",
+        temperature=0,
+        max_completion_tokens=3000,
+    )

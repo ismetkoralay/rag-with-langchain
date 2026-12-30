@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = SecretStr("api-key")
 
     chat_model: str = "qwen3.5:9b"
+    judge_model: str = "gemma4:12b"
 
     vector_store_url: str = "http://localhost:6333"
     vector_store_grpc_port: int = 6334

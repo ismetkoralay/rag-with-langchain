@@ -22,6 +22,11 @@ def test_chat_model_loaded_from_env() -> None:
 
 
 @pytest.mark.unit
+def test_judge_model_loaded_from_env() -> None:
+    assert settings.judge_model == "judge-model"
+
+
+@pytest.mark.unit
 def test_vector_store_url_loaded_from_env() -> None:
     assert settings.vector_store_url == "http://vector-url"
 
@@ -98,6 +103,7 @@ def test_default_settings_isolated_env(tmp_path: Path, monkeypatch: pytest.Monke
         "LLM_BASE_URL",
         "LLM_API_KEY",
         "CHAT_MODEL",
+        "JUDGE_MODEL",
         "VECTOR_STORE_URL",
         "VECTOR_STORE_GRPC_PORT",
         "VECTOR_STORE_API_KEY",
@@ -122,6 +128,7 @@ def test_default_settings_isolated_env(tmp_path: Path, monkeypatch: pytest.Monke
     assert default_settings.llm_base_url == "http://localhost:11434/v1"
     assert default_settings.llm_api_key == SecretStr("api-key")
     assert default_settings.chat_model == "qwen3.5:9b"
+    assert default_settings.judge_model == "gemma4:12b"
     assert default_settings.vector_store_url == "http://localhost:6333"
     assert default_settings.vector_store_grpc_port == 6334
     assert default_settings.vector_store_api_key == SecretStr("api-key")
