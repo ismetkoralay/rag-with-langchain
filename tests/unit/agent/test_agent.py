@@ -7,7 +7,7 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableConfig
 
-from sre_assistant.agent.agent import answer_question, build_agent
+from sre_assistant.agent.agent import answer_question, build_agent, stream_answer
 from sre_assistant.agent.exceptions import AgentException
 from sre_assistant.agent.schemas import RunbookAnswer
 
@@ -158,3 +158,177 @@ def test__answer_question_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(AgentException):
         asyncio.run(answer_question(build_agent(model, run_limit=2), "Question"))
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_stream_sends_events_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
+    store = make_store("RB-09")
+    monkeypatch.setattr("sre_assistant.retrieval.tools._store", lambda: store)
+    answered = RunbookAnswer(decision="answered", answer="answer", citations=["RB-09"])
+    script = [search_call("one", "s1"), final_answer(answered)]
+    model = FakeChatModel(messages=iter(script))
+
+    i = 1
+    async for c in stream_answer(build_agent(model), "query"):
+        if i == 1:
+            assert c.type == "search"
+            assert c.data == {"query": "one"}
+        elif i == 2:
+            assert c.type == "results"
+            assert c.data == {"doc_ids": ["RB-09"]}
+        else:
+            assert c.type == "final"
+            assert c.data == {"decision": "answered", "answer": "answer", "citations": ["RB-09"], "searches": ["one"]}
+        i += 1
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_stream_sends_every_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    store = make_store("RB-09", "RB-10")
+    monkeypatch.setattr("sre_assistant.retrieval.tools._store", lambda: store)
+    answered = RunbookAnswer(decision="answered", answer="answer", citations=["RB-09", "RB-10"])
+    script = [search_call("one", "s1"), search_call("two", "s2"), final_answer(answered)]
+    model = FakeChatModel(messages=iter(script))
+
+    i = 1
+    async for c in stream_answer(build_agent(model), "query"):
+        if i == 1:
+            assert c.type == "search"
+            assert c.data == {"query": "one"}
+        elif i == 2:
+            assert c.type == "results"
+            assert c.data == {"doc_ids": ["RB-09", "RB-10"]}
+        elif i == 3:
+            assert c.type == "search"
+            assert c.data == {"query": "two"}
+        elif i == 4:
+            assert c.type == "results"
+            assert c.data == {"doc_ids": ["RB-09", "RB-10"]}
+        else:
+            assert c.type == "final"
+            assert c.data == {
+                "decision": "answered",
+                "answer": "answer",
+                "citations": ["RB-09", "RB-10"],
+                "searches": ["one", "two"],
+            }
+        i += 1
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_stream_blocked_search_has_no_results(monkeypatch: pytest.MonkeyPatch) -> None:
+    store = make_store("RB-09")
+    monkeypatch.setattr("sre_assistant.retrieval.tools._store", lambda: store)
+    answered = RunbookAnswer(decision="answered", answer="answer", citations=["RB-09"])
+    script = [search_call("one", "s1"), search_call("two", "s2"), final_answer(answered)]
+    model = FakeChatModel(messages=iter(script))
+
+    i = 1
+    async for c in stream_answer(build_agent(model, run_limit=1), "query"):
+        if i == 1:
+            assert c.type == "search"
+            assert c.data == {"query": "one"}
+        elif i == 2:
+            assert c.type == "results"
+            assert c.data == {"doc_ids": ["RB-09"]}
+        elif i == 3:
+            assert c.type == "search"
+            assert c.data == {"query": "two"}
+        else:
+            assert c.type == "final"
+            assert c.data == {
+                "decision": "answered",
+                "answer": "answer",
+                "citations": ["RB-09"],
+                "searches": ["one", "two"],
+            }
+        i += 1
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_stream_plain_text_reply_uses_formatter(monkeypatch: pytest.MonkeyPatch) -> None:
+    expected = RunbookAnswer(decision="answered", answer="answer", citations=["RB-09"])
+    formatter = FakeFormatterModel(expected)
+
+    monkeypatch.setattr("sre_assistant.agent.agent.get_chat_model", lambda: formatter)
+    agent = build_agent(model=FakeChatModel(messages=iter([AIMessage("Use 900MiB")])))
+
+    async for c in stream_answer(agent, "query"):
+        assert c.type == "final"
+        assert c.data == {"decision": "answered", "answer": "answer", "citations": ["RB-09"], "searches": []}
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_stream_final_matches_answer_question(monkeypatch: pytest.MonkeyPatch) -> None:
+    store = make_store("RB-09")
+    monkeypatch.setattr("sre_assistant.retrieval.tools._store", lambda: store)
+    answered = RunbookAnswer(decision="answered", answer="answer", citations=["RB-09"])
+    script = [search_call("one", "s1"), final_answer(answered)]
+    model = FakeChatModel(messages=iter(script))
+
+    final: dict[str, Any] | None = None
+    async for c in stream_answer(build_agent(model), "query"):
+        if c.type == "final":
+            final = c.data
+
+    model_2 = FakeChatModel(messages=iter(script))
+    answer, queries, _, _ = await answer_question(build_agent(model_2), "query")
+    assert final is not None
+    assert answer.decision == final["decision"]
+    assert answer.answer == final["answer"]
+    assert answer.citations == final["citations"]
+    assert queries == final["searches"]
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_stream_invalid_answer_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    formatter = FakeChatModel(messages=iter([AIMessage("Invalid answer")]))
+
+    monkeypatch.setattr("sre_assistant.agent.agent.get_chat_model", lambda: formatter)
+    agent = build_agent(model=FakeChatModel(messages=iter([AIMessage("Use 900MiB")])))
+
+    with pytest.raises(AgentException, match="Agent returned an invalid response"):
+        _ = [c async for c in stream_answer(agent, "query")]
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_stream_skips_search_without_query(monkeypatch: pytest.MonkeyPatch) -> None:
+    store = make_store()
+    monkeypatch.setattr("sre_assistant.retrieval.tools._store", lambda: store)
+    answered = RunbookAnswer(decision="answered", answer="answer", citations=[])
+    script = [AIMessage("", tool_calls=[{"name": "search_runbooks", "args": {}, "id": "s1"}]), final_answer(answered)]
+    model = FakeChatModel(messages=iter(script))
+
+    async for c in stream_answer(build_agent(model), "query"):
+        assert c.type == "final"
+        assert c.data == {"decision": "answered", "answer": "answer", "citations": [], "searches": []}
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_stream_empty_results(monkeypatch: pytest.MonkeyPatch) -> None:
+    store = make_store()
+    monkeypatch.setattr("sre_assistant.retrieval.tools._store", lambda: store)
+    answered = RunbookAnswer(decision="answered", answer="answer", citations=[])
+    script = [search_call("one", "s1"), final_answer(answered)]
+    model = FakeChatModel(messages=iter(script))
+
+    i = 1
+    async for c in stream_answer(build_agent(model), "query"):
+        if i == 1:
+            assert c.type == "search"
+            assert c.data == {"query": "one"}
+        elif i == 2:
+            assert c.type == "results"
+            assert c.data == {"doc_ids": []}
+        else:
+            assert c.type == "final"
+            assert c.data == {"decision": "answered", "answer": "answer", "citations": [], "searches": ["one"]}
+        i += 1
