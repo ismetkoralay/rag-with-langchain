@@ -63,7 +63,6 @@ testpaths = ["tests"]
 markers = [
     "unit: basic unit tests (run with -m unit)",
     "integration: needs a running Ollama server (run with -m integration)",
-    "eval: needs a running Ollama server (run with -m eval)",
 ]
 addopts = [
     "--import-mode=importlib",

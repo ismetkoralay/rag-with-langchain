@@ -3,7 +3,7 @@
 An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
 The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
 
-**Status:** Labs 1-4 (retrieval) and Labs 5-6 (agent) and Lab 7 (LLM judge) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. The agent eval runs with `sre-eval --agent`. The judge runs with `sre-eval --judge --run <agent run>`. The API is done and runs in Docker Compose. CI runs on GitHub Actions. Next: final README. See README for results.
+**Status:** Labs 1-4 (retrieval) and Labs 5-6 (agent) and Lab 7 (LLM judge) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. The agent eval runs with `sre-eval --agent`. The judge runs with `sre-eval --judge --run <agent run>`. The API is done and runs in Docker Compose. CI runs on GitHub Actions. **Project 1 is complete.** See the README for results and `docs/labs.md` for the lab reports.
 
 ## Working agreement
 - **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
@@ -15,7 +15,7 @@ The goal is to show agentic RAG, evals and observability end to end, not to solv
 | Area | Choice |
 |---|---|
 | Agent pattern | **Tool-calling agent:** `create_agent(model, tools=[search_runbooks], system_prompt=SYSTEM_PROMPT, response_format=RunbookAnswer, middleware=[ToolCallLimitMiddleware(tool_name="search_runbooks", run_limit=3)])` |
-| Generator LLM | `qwen3.5:9b` via Ollama (`CHAT_MODEL` setting); free-tier cloud as fallback (Groq) |
+| Generator LLM | `qwen3.5:9b` via Ollama (`CHAT_MODEL` setting), local only |
 | Judge LLM | `gemma4:12b` (local), a different model family from the generator |
 | Embeddings | `nomic-embed-text:v1.5` via Ollama (native by default, because containers on macOS normally can't use the GPU; optional Compose profile `ollama`) |
 | Vector store | Qdrant in Docker. Server pinned to match the `qdrant-client` that `langchain-qdrant` requires |
@@ -24,7 +24,7 @@ The goal is to show agentic RAG, evals and observability end to end, not to solv
 | Retrieval | **Hybrid** (dense + BM25); dense was the baseline. `search()` fetches 20 results, sorts ties in a fixed order and keeps the top 5, so results are repeatable. Ingest always stores dense + sparse vectors; the mode is chosen at search time. `TOP_K = 5` everywhere |
 | Observability | **Langfuse Cloud** (Hobby) **and Arize Phoenix** (local Docker, with Postgres and login), set up by `setup_tracing()` and switched with `TRACING=langfuse\|phoenix\|both` |
 | API | FastAPI: `POST /ask`, `POST /ask/stream` (SSE), `GET /healthz` |
-| Evals | Plain Python metrics + own judge prompts; results saved to `evals/reports/` and pushed to Langfuse |
+| Evals | Plain Python metrics + own judge prompts; results saved to `evals/reports/` |
 | Infra | Docker Compose; GitHub Actions; pytest markers `unit` / `integration` / `eval` |
 
 ## Architecture
@@ -111,7 +111,6 @@ Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite
   - loader and front-matter parsing, chunker, chunk ids, metric functions (on hand-computed toy data), schemas, SSE formatter
   - the agent with a fake model that emits tool calls. `GenericFakeChatModel` has no `bind_tools`, so subclass it with `def bind_tools(self, tools, **kw): return self`
 - **integration:** real embeddings (Ollama) and a throwaway Qdrant started by Testcontainers, on `tests/fixtures/kb/` (5 docs); `tests/fixtures/retrieval_cases.jsonl` must hit the top 3. API tests use FastAPI's `TestClient`, which also runs the startup code, and a fake model.
-- **eval:** `pytest -m eval` runs the 10 `smoke: true` golden items against a real model, with thresholds.
 - **CI:** three jobs on every pull request and push to `main`. `check`: ruff, format, mypy, unit tests. `integration`: Testcontainers starts Qdrant; embeddings come from the `ollama` service in `compose.yml`, with only `nomic-embed-text:v1.5`. `docker`: the image is built and started, then `/healthz` is called. No eval in CI: the runner can't run `qwen3.5:9b`, and another model's scores wouldn't be comparable with the labs.
 
 ## Milestones
@@ -132,10 +131,9 @@ Each milestone only uses what earlier ones built.
 - [x] Agent eval in `src/` (`metrics.py`, `run_evals.py`, `sre-eval --agent`); reproduces Lab 6
 - [x] LLM-as-a-judge (`judges.py`, `get_judge_model()` in `llm.py`) + agreement check against 10 labelled answers
 - [x] FastAPI `/ask` and `/ask/stream`; per-request JSON logs; tests
-- [ ] Optional: conversation history with a LangGraph Postgres checkpointer (`brightcart` database, one `thread_id` per conversation). `answer_question()` must then read only the current question's messages, and evals must run without history
 - [x] Compose: API, Qdrant, Phoenix; optional `ollama` profile (needs about 12 GB for the Docker VM)
 - [x] GitHub Actions CI (checks, integration tests, image build)
-- [ ] README final: results tables, trace screenshots, limitations
+- [x] README final: results first, lab reports in `docs/labs.md`, tracing details in `docs/observability.md`
 
 ## Repo layout
 ```
@@ -155,5 +153,5 @@ Dockerfile, compose.yml, pyproject.toml, README.md
 ```
 
 ## Out of scope (README "future work")
-Frontend, reranker, LLM-based chunking, Notion source, self-hosted Langfuse, RAGAS/DeepEval, cloud deploy, guardrails.
+Conversation history (LangGraph Postgres checkpointer in the `brightcart` database, one `thread_id` per conversation; `answer_question()` must then read only the current question's messages, and evals must run without history), frontend, reranker, LLM-based chunking, Notion source, self-hosted Langfuse, RAGAS/DeepEval, cloud deploy, guardrails.
 **Later projects:** P2 LLM classifier (decide after P1); P3 tool/multi-agent flow (LangGraph + MCP server wrapping P1 + human-in-the-loop).
