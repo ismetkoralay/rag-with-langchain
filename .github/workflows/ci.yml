@@ -1,0 +1,37 @@
+name: CI
+
+permissions:
+    contents: read
+
+on:
+    push:
+        branches:
+            - main
+    pull_request:
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Set up uv
+              uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+              with:
+                  enable-cache: true
+
+            - name: uv sync
+              run: uv sync --locked --no-editable
+
+            - name: run checks
+              run: uv run ruff check .
+
+            - name: run format check
+              run: uv run ruff format --check .
+
+            - name: run mypy
+              run: uv run mypy src
