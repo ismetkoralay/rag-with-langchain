@@ -35,6 +35,30 @@ jobs:
 
             - name: run mypy
               run: uv run mypy src
+    integration:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Set up uv
+              uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+              with:
+                  enable-cache: true
+
+            - name: uv sync
+              run: uv sync --locked --no-editable
+
+            - name: create env file
+              run: cp .env.example .env
+
+            - name: start ollama
+              run: docker compose up ollama -d --wait --wait-timeout 60
+
+            - name: pull ollama model
+              run: docker compose exec -T ollama ollama pull nomic-embed-text:v1.5
+
+            - name: run integration tests
+              run: uv run pytest -m integration
 
     docker:
         runs-on: ubuntu-latest
