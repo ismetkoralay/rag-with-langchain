@@ -67,7 +67,10 @@ markers = [
 ]
 addopts = [
     "--import-mode=importlib",
-    "-ra --strict-markers -m 'not integration and not eval'",
+    "-ra",
+    "--strict-markers",
+    "-m",
+    "not integration and not eval",
 ]
 
 [tool.pytest_env]
@@ -82,3 +85,6 @@ extend-select = ["E", "F", "I", "UP", "B", "SIM", "PT", "RUF", "ANN"]
 
 [tool.fastapi]
 entrypoint = "sre_assistant.api.app:app"
+
+[tool.uv]
+required-version = "==0.13.7"
