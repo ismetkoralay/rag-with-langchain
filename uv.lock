@@ -3724,21 +3724,20 @@ dependencies = [
     { name = "langchain-qdrant" },
     { name = "langchain-text-splitters" },
     { name = "langfuse" },
-    { name = "matplotlib" },
     { name = "openinference-instrumentation-langchain" },
     { name = "opentelemetry-sdk" },
     { name = "pandas" },
-    { name = "pandas-stubs" },
     { name = "pydantic-settings" },
     { name = "pyyaml" },
-    { name = "types-pyyaml" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "ipykernel" },
     { name = "ipywidgets" },
+    { name = "matplotlib" },
     { name = "mypy" },
+    { name = "pandas-stubs" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -3747,6 +3746,7 @@ dev = [
     { name = "ruff" },
     { name = "testcontainers", extra = ["qdrant"] },
     { name = "tqdm" },
+    { name = "types-pyyaml" },
 ]
 
 [package.metadata]
@@ -3761,21 +3761,20 @@ requires-dist = [
     { name = "langchain-qdrant", specifier = ">=1.2.0" },
     { name = "langchain-text-splitters", specifier = ">=1.2.0" },
     { name = "langfuse", specifier = ">=5.3.0" },
-    { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "openinference-instrumentation-langchain", specifier = ">=0.1.94" },
     { name = "opentelemetry-sdk", specifier = ">=1.46.2" },
     { name = "pandas", specifier = ">=3.1.2" },
-    { name = "pandas-stubs", specifier = ">=3.1.2.261202" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "pyyaml", specifier = ">=6.0.5" },
-    { name = "types-pyyaml", specifier = ">=6.0.12.20261223" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "ipykernel", specifier = ">=7.4.0" },
     { name = "ipywidgets", specifier = ">=8.1.9" },
+    { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "mypy", specifier = ">=2.5.0" },
+    { name = "pandas-stubs", specifier = ">=3.1.2.261202" },
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
@@ -3784,6 +3783,7 @@ dev = [
     { name = "ruff", specifier = ">=0.17.8" },
     { name = "testcontainers", extras = ["qdrant"], specifier = ">=4.16.0" },
     { name = "tqdm", specifier = ">=4.70.2" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20261223" },
 ]
 
 [[package]]

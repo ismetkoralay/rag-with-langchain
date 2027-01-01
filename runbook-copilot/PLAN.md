@@ -3,7 +3,7 @@
 An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
 The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
 
-**Status:** Labs 1-4 (retrieval) and Labs 5-6 (agent) and Lab 7 (LLM judge) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. The agent eval runs with `sre-eval --agent`. The judge runs with `sre-eval --judge --run <agent run>`. The API is done. Next: Compose and CI. See README for results.
+**Status:** Labs 1-4 (retrieval) and Labs 5-6 (agent) and Lab 7 (LLM judge) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. The agent eval runs with `sre-eval --agent`. The judge runs with `sre-eval --judge --run <agent run>`. The API is done and runs in Docker Compose. Next: CI. See README for results.
 
 ## Working agreement
 - **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
@@ -17,7 +17,7 @@ The goal is to show agentic RAG, evals and observability end to end, not to solv
 | Agent pattern | **Tool-calling agent:** `create_agent(model, tools=[search_runbooks], system_prompt=SYSTEM_PROMPT, response_format=RunbookAnswer, middleware=[ToolCallLimitMiddleware(tool_name="search_runbooks", run_limit=3)])` |
 | Generator LLM | `qwen3.5:9b` via Ollama (`CHAT_MODEL` setting); free-tier cloud as fallback (Groq) |
 | Judge LLM | `gemma4:12b` (local), a different model family from the generator |
-| Embeddings | `nomic-embed-text:v1.5` via Ollama (native Ollama, not in Docker) |
+| Embeddings | `nomic-embed-text:v1.5` via Ollama (native by default, because containers on macOS normally can't use the GPU; optional Compose profile `ollama`) |
 | Vector store | Qdrant in Docker. Server pinned to match the `qdrant-client` that `langchain-qdrant` requires |
 | Knowledge base | 45 **synthetic** Markdown docs in `knowledge_base/` |
 | Chunking | **Markdown-header + recursive** (800/100), title and section path prepended. The embedding-based `SemanticChunker` was tested in Labs 3-4 and performed about equally but ingested 3.7 times slower (22.0 s vs 6.0 s), so the simpler one was kept |
@@ -112,7 +112,7 @@ Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite
   - the agent with a fake model that emits tool calls. `GenericFakeChatModel` has no `bind_tools`, so subclass it with `def bind_tools(self, tools, **kw): return self`
 - **integration:** real embeddings (Ollama) and a throwaway Qdrant started by Testcontainers, on `tests/fixtures/kb/` (5 docs); `tests/fixtures/retrieval_cases.jsonl` must hit the top 3. API tests use FastAPI's `TestClient`, which also runs the startup code, and a fake model.
 - **eval:** `pytest -m eval` runs the 10 `smoke: true` golden items against a real model, with thresholds.
-- **CI:** lint + unit on every push; integration with Testcontainers (no separate Qdrant service needed); embeddings from Ollama installed on the runner, with only `nomic-embed-text:v1.5`; eval-smoke on manual dispatch or nightly only (free-tier quotas).
+- **CI:** lint + unit on every push; integration with Testcontainers (no separate Qdrant service needed); embeddings from Ollama installed on the runner, with only `nomic-embed-text:v1.5`; the Docker image is built and started. No eval in CI: the runner can't run `qwen3.5:9b`, and another model's scores wouldn't be comparable with the labs.
 
 ## Milestones
 Each milestone only uses what earlier ones built.
@@ -133,7 +133,8 @@ Each milestone only uses what earlier ones built.
 - [x] LLM-as-a-judge (`judges.py`, `get_judge_model()` in `llm.py`) + agreement check against 10 labelled answers
 - [x] FastAPI `/ask` and `/ask/stream`; per-request JSON logs; tests
 - [ ] Optional: conversation history with a LangGraph Postgres checkpointer (`brightcart` database, one `thread_id` per conversation). `answer_question()` must then read only the current question's messages, and evals must run without history
-- [ ] Compose (API, Qdrant, Phoenix); GitHub Actions CI (eval-smoke uses the cloud fallback model)
+- [x] Compose: API, Qdrant, Phoenix; optional `ollama` profile (needs about 12 GB for the Docker VM)
+- [ ] GitHub Actions CI (checks, integration tests, image build)
 - [ ] README final: results tables, trace screenshots, limitations
 
 ## Repo layout
@@ -150,7 +151,7 @@ runbook-copilot/
   data/README.md                 # data card
   data/world_bible.md            # canonical facts the docs were written from (never ingest)
   evals/golden_set.jsonl, judge_rubrics.md
-compose.yml, pyproject.toml, README.md
+Dockerfile, compose.yml, pyproject.toml, README.md
 ```
 
 ## Out of scope (README "future work")

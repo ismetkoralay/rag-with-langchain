@@ -16,6 +16,7 @@ def setup_tracing() -> list[BaseCallbackHandler]:
             auto_instrument=True,
             api_key=settings.phoenix_api_key.get_secret_value(),
             batch=True,
+            set_global_tracer_provider=False,
         )
 
     if settings.tracing in ("langfuse", "both"):

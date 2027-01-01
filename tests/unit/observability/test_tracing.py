@@ -28,6 +28,7 @@ def test_tracing_phoenix(register: Mock, monkeypatch: pytest.MonkeyPatch) -> Non
     register.assert_called_once()
     assert register.call_args.kwargs["endpoint"] == settings.phoenix_endpoint
     assert register.call_args.kwargs["batch"] is True
+    assert register.call_args.kwargs["set_global_tracer_provider"] is False
 
 
 @pytest.mark.unit
