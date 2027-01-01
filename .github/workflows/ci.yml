@@ -16,16 +16,17 @@ concurrency:
 jobs:
     check:
         runs-on: ubuntu-latest
+        timeout-minutes: 10
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             - name: Set up uv
-              uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+              uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
               with:
                   enable-cache: true
 
             - name: uv sync
-              run: uv sync --locked --no-editable
+              run: uv sync --locked
 
             - name: run checks
               run: uv run ruff check .
@@ -35,18 +36,22 @@ jobs:
 
             - name: run mypy
               run: uv run mypy src
+
+            - name: run unit tests
+              run: uv run pytest -m unit
     integration:
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             - name: Set up uv
-              uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+              uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
               with:
                   enable-cache: true
 
             - name: uv sync
-              run: uv sync --locked --no-editable
+              run: uv sync --locked
 
             - name: create env file
               run: cp .env.example .env
@@ -60,10 +65,15 @@ jobs:
             - name: run integration tests
               run: uv run pytest -m integration
 
+            - name: Print container logs on failure
+              if: failure()
+              run: docker compose logs
+
     docker:
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             - name: create env file
               run: cp .env.example .env
@@ -76,7 +86,7 @@ jobs:
 
             - name: Print container logs on failure
               if: failure()
-              run: docker compose logs api
+              run: docker compose logs
 
             - name: Clean up containers
               if: always()
