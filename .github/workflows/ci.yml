@@ -35,3 +35,25 @@ jobs:
 
             - name: run mypy
               run: uv run mypy src
+
+    docker:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: create env file
+              run: cp .env.example .env
+
+            - name: Start services
+              run: docker-compose up api -d --build --wait --wait-timeout 60
+
+            - name: Verify health
+              run: curl --fail --silent --show-error --retry 5 --retry-all-errors http://localhost:8080/healthz
+
+            - name: Print container logs on failure
+              if: failure()
+              run: docker-compose logs api
+
+            - name: Clean up containers
+              if: always()
+              run: docker compose down -v
