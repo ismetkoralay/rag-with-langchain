@@ -3,7 +3,7 @@
 An on-call assistant for **Brightcart**, a fictional grocery-delivery company. An LLM agent searches SRE runbooks and postmortems with its own queries, searches again if the results are poor, then answers with citations or refuses.
 The goal is to show agentic RAG, evals and observability end to end, not to solve a business problem.
 
-**Status:** Labs 1-4 (retrieval) and Labs 5-6 (agent) and Lab 7 (LLM judge) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. The agent eval runs with `sre-eval --agent`. The judge runs with `sre-eval --judge --run <agent run>`. Next: the API. See README for results.
+**Status:** Labs 1-4 (retrieval) and Labs 5-6 (agent) and Lab 7 (LLM judge) done. Ingest, retrieval, the retrieval eval and the agent live in `src/`. Tracing works with Phoenix, Langfuse or both. The agent eval runs with `sre-eval --agent`. The judge runs with `sre-eval --judge --run <agent run>`. The API is done. Next: Compose and CI. See README for results.
 
 ## Working agreement
 - **The author writes the implementation code.** AI assistants explain, review, verify library APIs against current docs, and generate data and docs. They don't write large chunks of application code unless asked.
@@ -59,14 +59,14 @@ flowchart LR
 **Keep the core as a plain function** `answer_question(agent, query)`, which returns the answer, the queries and the found `doc_id`s, with FastAPI as a thin layer on top. `queries` includes searches blocked by the limit, so count the executed searches separately. The later MCP project then wraps the same function.
 
 ## API
-- `POST /ask` returns `{decision, answer, citations, searches: [queries], trace_id, latency_ms}`.
+- `POST /ask` returns `{request_id, decision, answer, citations, searches: [queries], latency_ms}`. `request_id` is our own id, because it also exists when tracing is off.
 - `POST /ask/stream` sends SSE events:
   - `search`: the query the agent wrote
   - `results`: the `doc_id`s that came back
   - `final`: same JSON as `/ask`
   - `error`
 
-  Build it on the agent's `astream(..., stream_mode=["updates", "messages"])`. Check the current LangGraph streaming docs first, because `astream_events` is deprecated. Token-by-token streaming of the answer is optional: with structured output, the answer arrives as JSON.
+  Built on `stream_answer()`, which uses the agent's `astream(..., stream_mode=["updates", "values"], version="v2")`: `updates` gives the steps, the last `values` gives the final state. Single tokens aren't streamed, because the answer is JSON.
 
 ## Evals
 Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite, 10 out-of-scope). Judge rubrics: `evals/judge_rubrics.md`.
@@ -110,7 +110,7 @@ Data: `evals/golden_set.jsonl` (50 items: 25 single-doc, 5 multi-doc, 10 rewrite
 - **unit** (no network):
   - loader and front-matter parsing, chunker, chunk ids, metric functions (on hand-computed toy data), schemas, SSE formatter
   - the agent with a fake model that emits tool calls. `GenericFakeChatModel` has no `bind_tools`, so subclass it with `def bind_tools(self, tools, **kw): return self`
-- **integration:** real embeddings (Ollama) and a throwaway Qdrant started by Testcontainers, on `tests/fixtures/kb/` (5 docs); `tests/fixtures/retrieval_cases.jsonl` must hit the top 3. API tests use `httpx.ASGITransport` and a fake model.
+- **integration:** real embeddings (Ollama) and a throwaway Qdrant started by Testcontainers, on `tests/fixtures/kb/` (5 docs); `tests/fixtures/retrieval_cases.jsonl` must hit the top 3. API tests use FastAPI's `TestClient`, which also runs the startup code, and a fake model.
 - **eval:** `pytest -m eval` runs the 10 `smoke: true` golden items against a real model, with thresholds.
 - **CI:** lint + unit on every push; integration with Testcontainers (no separate Qdrant service needed); embeddings from Ollama installed on the runner, with only `nomic-embed-text:v1.5`; eval-smoke on manual dispatch or nightly only (free-tier quotas).
 
@@ -131,7 +131,7 @@ Each milestone only uses what earlier ones built.
 - [x] Lab 6: agent eval (citations, refusals, searches, all-results retrieval) on all 50 questions
 - [x] Agent eval in `src/` (`metrics.py`, `run_evals.py`, `sre-eval --agent`); reproduces Lab 6
 - [x] LLM-as-a-judge (`judges.py`, `get_judge_model()` in `llm.py`) + agreement check against 10 labelled answers
-- [ ] FastAPI `/ask` and `/ask/stream`; per-request JSON logs; tests
+- [x] FastAPI `/ask` and `/ask/stream`; per-request JSON logs; tests
 - [ ] Optional: conversation history with a LangGraph Postgres checkpointer (`brightcart` database, one `thread_id` per conversation). `answer_question()` must then read only the current question's messages, and evals must run without history
 - [ ] Compose (API, Qdrant, Phoenix); GitHub Actions CI (eval-smoke uses the cloud fallback model)
 - [ ] README final: results tables, trace screenshots, limitations

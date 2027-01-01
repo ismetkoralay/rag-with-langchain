@@ -163,24 +163,17 @@ def test__answer_question_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.unit
 @pytest.mark.asyncio
 async def test_stream_sends_events_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
-    store = make_store("RB-09")
+    store = make_store("RB-09", "RB-09")
     monkeypatch.setattr("sre_assistant.retrieval.tools._store", lambda: store)
     answered = RunbookAnswer(decision="answered", answer="answer", citations=["RB-09"])
     script = [search_call("one", "s1"), final_answer(answered)]
     model = FakeChatModel(messages=iter(script))
 
-    i = 1
-    async for c in stream_answer(build_agent(model), "query"):
-        if i == 1:
-            assert c.type == "search"
-            assert c.data == {"query": "one"}
-        elif i == 2:
-            assert c.type == "results"
-            assert c.data == {"doc_ids": ["RB-09"]}
-        else:
-            assert c.type == "final"
-            assert c.data == {"decision": "answered", "answer": "answer", "citations": ["RB-09"], "searches": ["one"]}
-        i += 1
+    events = [e async for e in stream_answer(build_agent(model), "query")]
+    assert [e.type for e in events] == ["search", "results", "final"]
+    assert events[0].data == {"query": "one"}
+    assert events[1].data == {"doc_ids": ["RB-09"]}
+    assert events[2].data == {"decision": "answered", "answer": "answer", "citations": ["RB-09"], "searches": ["one"]}
 
 
 @pytest.mark.unit
@@ -192,29 +185,18 @@ async def test_stream_sends_every_search(monkeypatch: pytest.MonkeyPatch) -> Non
     script = [search_call("one", "s1"), search_call("two", "s2"), final_answer(answered)]
     model = FakeChatModel(messages=iter(script))
 
-    i = 1
-    async for c in stream_answer(build_agent(model), "query"):
-        if i == 1:
-            assert c.type == "search"
-            assert c.data == {"query": "one"}
-        elif i == 2:
-            assert c.type == "results"
-            assert c.data == {"doc_ids": ["RB-09", "RB-10"]}
-        elif i == 3:
-            assert c.type == "search"
-            assert c.data == {"query": "two"}
-        elif i == 4:
-            assert c.type == "results"
-            assert c.data == {"doc_ids": ["RB-09", "RB-10"]}
-        else:
-            assert c.type == "final"
-            assert c.data == {
-                "decision": "answered",
-                "answer": "answer",
-                "citations": ["RB-09", "RB-10"],
-                "searches": ["one", "two"],
-            }
-        i += 1
+    events = [e async for e in stream_answer(build_agent(model), "query")]
+    assert [e.type for e in events] == ["search", "results", "search", "results", "final"]
+    assert events[0].data == {"query": "one"}
+    assert events[1].data == {"doc_ids": ["RB-09", "RB-10"]}
+    assert events[2].data == {"query": "two"}
+    assert events[3].data == {"doc_ids": ["RB-09", "RB-10"]}
+    assert events[4].data == {
+        "decision": "answered",
+        "answer": "answer",
+        "citations": ["RB-09", "RB-10"],
+        "searches": ["one", "two"],
+    }
 
 
 @pytest.mark.unit
@@ -226,26 +208,17 @@ async def test_stream_blocked_search_has_no_results(monkeypatch: pytest.MonkeyPa
     script = [search_call("one", "s1"), search_call("two", "s2"), final_answer(answered)]
     model = FakeChatModel(messages=iter(script))
 
-    i = 1
-    async for c in stream_answer(build_agent(model, run_limit=1), "query"):
-        if i == 1:
-            assert c.type == "search"
-            assert c.data == {"query": "one"}
-        elif i == 2:
-            assert c.type == "results"
-            assert c.data == {"doc_ids": ["RB-09"]}
-        elif i == 3:
-            assert c.type == "search"
-            assert c.data == {"query": "two"}
-        else:
-            assert c.type == "final"
-            assert c.data == {
-                "decision": "answered",
-                "answer": "answer",
-                "citations": ["RB-09"],
-                "searches": ["one", "two"],
-            }
-        i += 1
+    events = [e async for e in stream_answer(build_agent(model, run_limit=1), "query")]
+    assert [e.type for e in events] == ["search", "results", "search", "final"]
+    assert events[0].data == {"query": "one"}
+    assert events[1].data == {"doc_ids": ["RB-09"]}
+    assert events[2].data == {"query": "two"}
+    assert events[3].data == {
+        "decision": "answered",
+        "answer": "answer",
+        "citations": ["RB-09"],
+        "searches": ["one", "two"],
+    }
 
 
 @pytest.mark.unit
@@ -257,9 +230,9 @@ async def test_stream_plain_text_reply_uses_formatter(monkeypatch: pytest.Monkey
     monkeypatch.setattr("sre_assistant.agent.agent.get_chat_model", lambda: formatter)
     agent = build_agent(model=FakeChatModel(messages=iter([AIMessage("Use 900MiB")])))
 
-    async for c in stream_answer(agent, "query"):
-        assert c.type == "final"
-        assert c.data == {"decision": "answered", "answer": "answer", "citations": ["RB-09"], "searches": []}
+    events = [e async for e in stream_answer(agent, "query")]
+    assert [e.type for e in events] == ["final"]
+    assert events[0].data == {"decision": "answered", "answer": "answer", "citations": ["RB-09"], "searches": []}
 
 
 @pytest.mark.unit
@@ -306,9 +279,9 @@ async def test_stream_skips_search_without_query(monkeypatch: pytest.MonkeyPatch
     script = [AIMessage("", tool_calls=[{"name": "search_runbooks", "args": {}, "id": "s1"}]), final_answer(answered)]
     model = FakeChatModel(messages=iter(script))
 
-    async for c in stream_answer(build_agent(model), "query"):
-        assert c.type == "final"
-        assert c.data == {"decision": "answered", "answer": "answer", "citations": [], "searches": []}
+    events = [e async for e in stream_answer(build_agent(model), "query")]
+    assert [e.type for e in events] == ["final"]
+    assert events[0].data == {"decision": "answered", "answer": "answer", "citations": [], "searches": []}
 
 
 @pytest.mark.unit
@@ -320,15 +293,8 @@ async def test_stream_empty_results(monkeypatch: pytest.MonkeyPatch) -> None:
     script = [search_call("one", "s1"), final_answer(answered)]
     model = FakeChatModel(messages=iter(script))
 
-    i = 1
-    async for c in stream_answer(build_agent(model), "query"):
-        if i == 1:
-            assert c.type == "search"
-            assert c.data == {"query": "one"}
-        elif i == 2:
-            assert c.type == "results"
-            assert c.data == {"doc_ids": []}
-        else:
-            assert c.type == "final"
-            assert c.data == {"decision": "answered", "answer": "answer", "citations": [], "searches": ["one"]}
-        i += 1
+    events = [e async for e in stream_answer(build_agent(model), "query")]
+    assert [e.type for e in events] == ["search", "results", "final"]
+    assert events[0].data == {"query": "one"}
+    assert events[1].data == {"doc_ids": []}
+    assert events[2].data == {"decision": "answered", "answer": "answer", "citations": [], "searches": ["one"]}

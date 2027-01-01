@@ -7,6 +7,7 @@ authors = [{ name = "Ismet Koralay", email = "ismetkoralay@gmail.com" }]
 requires-python = ">=3.14"
 dependencies = [
     "arize-phoenix-otel>=0.17.4",
+    "fastapi[standard]>=0.170.8",
     "fastembed>=0.10.0",
     "langchain>=1.7.1",
     "langchain-core>=1.9.5",
@@ -26,7 +27,6 @@ dependencies = [
 ]
 
 [project.scripts]
-sre-assistant = "sre_assistant:main"
 sre-ingest = "sre_assistant.ingest.index:main"
 sre-eval = "sre_assistant.evals.run_evals:main"
 sre-ask = "sre_assistant.cli.cli:main"
@@ -79,3 +79,6 @@ line-length = 120
 
 [tool.ruff.lint]
 extend-select = ["E", "F", "I", "UP", "B", "SIM", "PT", "RUF", "ANN"]
+
+[tool.fastapi]
+entrypoint = "sre_assistant.api.app:app"
